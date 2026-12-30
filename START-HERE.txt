@@ -1,4 +1,4 @@
-GECKO MCP 0.2 | Firefox & LibreWolf 142+ | English / Русский
+GECKO MCP 0.3 | Firefox & LibreWolf 142+ | English / Русский
 
 1. Extract the entire package. Open Firefox or LibreWolf in a normal window.
 2. Enter about:debugging#/runtime/this-firefox in the address bar.
@@ -6,7 +6,13 @@ GECKO MCP 0.2 | Firefox & LibreWolf 142+ | English / Русский
    Don't unpack that inner ZIP. Repeat after a browser restart.
 4. Press Alt+M or click the Gecko MCP toolbar icon.
 
-ChatGPT on ANY plan, including Pro
+ChatGPT without copying JSON (experimental)
+Open an existing chatgpt.com conversation. Click Link current ChatGPT
+conversation, then Insert instructions in ChatGPT. Send the draft.
+Click a command link or drag its text to the panel. Review each action.
+Only insert results you want to share. Press Send yourself.
+
+Manual fallback on any plan, including Pro
 Choose ChatGPT manual mode. Expand Step 1, copy the instructions to your
 chat and paste the resulting JSON into Step 2. Review the action, target
 and arguments. Allow once or deny. Inspect the result before sharing it.
@@ -31,7 +37,12 @@ Don't give the pairing key or OpenAI key to a chat. See SECURITY.md.
    из этой папки. Внутренний архив распаковывать не нужно.
 3. Нажмите Alt+M. После перезапуска браузера загрузите дополнение снова.
 
-Для любого тарифа ChatGPT, включая Pro, нажмите ChatGPT manual mode.
+Без копирования JSON откройте существующую беседу chatgpt.com.
+Выберите Link current ChatGPT conversation и Insert instructions in ChatGPT.
+Отправьте черновик и нажмите ссылку из ответа или перетащите её в панель.
+Проверьте действие, отредактируйте результат и сами отправьте сообщение.
+
+Для ручного режима нажмите ChatGPT manual mode.
 Скопируйте инструкцию из шага 1 в чат. Вставьте JSON из ответа в поле
 шага 2, проверьте параметры и подтвердите или отклоните действие.
 Передавайте в чат только проверенный результат. Запускать программы

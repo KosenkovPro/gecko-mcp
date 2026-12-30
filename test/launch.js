@@ -8,6 +8,17 @@ const { zipSync } = require("fflate");
 
 module.exports = async function launch(files, test) {
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), "gecko-mcp-"));
+  const downloads = path.join(profile, "downloads");
+  fs.mkdirSync(downloads);
+  fs.writeFileSync(
+    path.join(profile, "user.js"),
+    [
+      'user_pref("browser.download.folderList", 2);',
+      'user_pref("browser.download.useDownloadDir", true);',
+      'user_pref("browser.download.dir", ' + JSON.stringify(downloads) + ");",
+      'user_pref("browser.helperApps.neverAsk.saveToDisk", "model/gltf+json,application/octet-stream");',
+    ].join("\n"),
+  );
   const child = spawn(
     process.env.BROWSER_BIN || "C:/Program Files/Mozilla Firefox/firefox.exe",
     [
@@ -60,7 +71,7 @@ module.exports = async function launch(files, test) {
     await send("webExtension.install", {
       extensionData: { type: "path", path: archive },
     });
-    await test(send);
+    await test(send, downloads);
     await send("browser.close").catch(() => {});
     await new Promise((resolve) => setTimeout(resolve, 800));
   } finally {

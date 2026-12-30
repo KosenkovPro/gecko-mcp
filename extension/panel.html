@@ -6,18 +6,49 @@
   <body>
     <header><img src="icon.svg" width="30" alt="" /> Gecko MCP</header>
     <p id="status" role="status">Disconnected</p>
+    <button id="chat">Link current ChatGPT conversation</button>
+    <div id="chatControls" hidden>
+      <button id="setupChat">Insert instructions in ChatGPT</button>
+      <p>
+        Send the draft, then click a Gecko MCP link in the answer. Each command
+        requires your approval.
+      </p>
+      <div id="drop">Or drag a command link or JSON here</div>
+      <p>
+        Successful actions may insert a short status in the draft. Page data
+        requires a separate click. You send each message.
+      </p>
+    </div>
     <button id="manual">ChatGPT · manual mode</button>
     <div id="exchange" hidden>
-      <p>Works with any chat plan. No key required. Nothing is sent to chat automatically.</p>
-      <details><summary>1. Give this prompt to your chat</summary>
-      <textarea id="instructions" rows="4" readonly></textarea></details>
-      <form id="import">
-        <label>2. Paste one JSON command<textarea id="command" rows="4" maxlength="40000" required></textarea></label>
-        <button id="preview">Review command</button>
-      </form>
+      <div id="manualSteps">
+        <p>
+          Works with any chat plan. No key required. Nothing is sent to chat
+          automatically.
+        </p>
+        <details>
+          <summary>1. Give this prompt to your chat</summary>
+          <textarea id="instructions" rows="4" readonly></textarea>
+        </details>
+        <form id="import">
+          <label
+            >2. Paste one JSON command<textarea
+              id="command"
+              rows="4"
+              maxlength="40000"
+              required
+            ></textarea>
+          </label>
+          <button id="preview">Review command</button>
+        </form>
+      </div>
       <div id="output" hidden>
-        <label>3. Inspect and share only what you choose<textarea id="result" rows="6" readonly></textarea></label>
-        <img id="image" alt="Screenshot" hidden width="100%">
+        <label
+          ><span id="share">Inspect and share only what you choose</span
+          ><textarea id="result" rows="6" readonly></textarea>
+        </label>
+        <button id="insert" hidden>Insert reviewed result in ChatGPT</button>
+        <img id="image" alt="Screenshot" hidden width="100%" />
       </div>
     </div>
     <form id="connect">
@@ -53,8 +84,8 @@
       <pre id="details" dir="ltr"></pre>
       <input id="file" type="file" hidden />
       <p>
-        Check the destination and arguments. Responses go to the connected
-        agent.
+        Check the destination and arguments. An MCP connection returns results
+        to its client. Chat mode only prepares drafts.
       </p>
       <button id="reject">Deny</button>
       <button id="allow">Allow once</button>
@@ -70,5 +101,6 @@
     <script src="tools.js"></script>
     <script src="commands.js"></script>
     <script src="panel.js"></script>
+    <script src="chat.js"></script>
   </body>
 </html>

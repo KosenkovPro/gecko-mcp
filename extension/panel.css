@@ -62,3 +62,20 @@ section,
 h2 {
   font-size: 16px;
 }
+
+#chat,
+#setupChat,
+#insert {
+  background: #126355;
+  color: white;
+  margin-bottom: 10px;
+}
+#drop {
+  border: 1px dashed #779799;
+  padding: 14px;
+  border-radius: 8px;
+  text-align: center;
+}
+#result {
+  min-height: 130px;
+}

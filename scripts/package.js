@@ -6,6 +6,7 @@ const { execFileSync } = require("node:child_process");
 const { zipSync, unzipSync } = require("fflate");
 const lock = require("../vendor-lock.json");
 const { version } = require("../package.json");
+const output = "dist/v" + version + "/";
 const targets = [
   "win-x64",
   "linux-x64",
@@ -59,7 +60,7 @@ function build(target) {
   ])
     copy(file);
   copy("scripts/launcher.js", "launcher.js");
-  copy("dist/gecko-mcp.zip", "gecko-mcp.zip");
+  copy(output + "gecko-mcp.zip", "gecko-mcp.zip");
   for (const [dir, meta] of Object.entries(
     require("../package-lock.json").packages,
   )) {
@@ -106,7 +107,7 @@ function build(target) {
     Buffer.from(script),
     true,
   );
-  const file = "dist/gecko-mcp-" + version + "-" + dest + ".zip";
+  const file = output + "gecko-mcp-" + version + "-" + dest + ".zip";
   fs.writeFileSync(file, zipSync(zip, { level: 3 }));
   console.log(file);
 }

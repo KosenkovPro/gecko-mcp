@@ -78,7 +78,7 @@ async function main() {
     historySize: 0,
   });
   try {
-    console.log("Gecko MCP 0.2   |   Firefox + LibreWolf\n");
+    console.log("Gecko MCP 0.3   |   Firefox + LibreWolf\n");
     console.log(
       "1  ChatGPT manual mode (all plans)\n2  Local MCP (Codex / Claude Code)\n3  ChatGPT Secure MCP Tunnel (requires OpenAI access)",
     );
@@ -91,7 +91,7 @@ async function main() {
     );
     if (mode === "1") {
       console.log(
-        "Click ChatGPT manual mode. Copy the instructions to your chat, then review each JSON command.",
+        "Open an existing chat. Click Link current ChatGPT conversation, then Insert instructions. Send the draft and click a suggested link to review.",
       );
       await rl.question("Press Enter to exit. ");
       return;

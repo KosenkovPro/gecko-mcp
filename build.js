@@ -11,6 +11,8 @@ function bundle() {
 }
 module.exports = bundle;
 if (require.main === module) {
-  fs.mkdirSync("dist", { recursive: true });
-  fs.writeFileSync("dist/gecko-mcp.zip", zipSync(bundle()));
+  const dir = "dist/v" + require("./package.json").version;
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(dir + "/gecko-mcp.zip", zipSync(bundle()));
+  console.log(dir + "/gecko-mcp.zip");
 }

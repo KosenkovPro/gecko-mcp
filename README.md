@@ -9,6 +9,10 @@ Gecko MCP pairs one desktop browser window with a local stdio MCP client. The si
 
 Choose your operating system in [Releases](https://github.com/KosenkovPro/gecko-mcp/releases/latest). Extract once and open [START-HERE.txt](START-HERE.txt). The portable archives include Node and the official OpenAI tunnel client. No npm installation is needed for them.
 
+**ChatGPT links (experimental, no tunnel).** Open an existing conversation at chatgpt.com and press Alt+M. Choose **Link current ChatGPT conversation → Insert instructions in ChatGPT**. Review and send the draft. Click a suggested Gecko MCP link or drag its URL into the sidebar. Inspect the actual tool, tab and arguments before allowing it. Short acknowledgements can fill an empty draft. For page data, redact the result and choose **Insert reviewed result in ChatGPT**. You send each message. Screenshots remain local in this mode. Changing conversations disconnects the session.
+
+This feature requires no API key or plan-specific MCP access. ChatGPT may suppress links or change its editor. If necessary, drag a selected command into the panel or use manual mode. See [OpenAI Terms of Use](https://openai.com/policies/terms-of-use/).
+
 **Any chat plan, including ChatGPT Pro.** Choose **ChatGPT manual mode** in the sidebar. Copy its instructions into your chat, paste one JSON command back and approve or reject the action. Inspect the response before sharing it. This mode works without an API account or background service. It does not automatically exchange messages with ChatGPT.
 
 **Direct ChatGPT access.** In the launcher choose option 3. You need [Secure MCP Tunnel](https://developers.openai.com/api/docs/guides/secure-mcp-tunnels), a private tunnel associated with your ChatGPT workspace, a runtime API key with tunnel access, and permission to add a custom MCP server. Keep the launcher open, pair the sidebar, then select **Plugins → Add custom MCP server → Tunnel** and install the plugin privately. Never grant a team access to a personal browser session. Subscription names alone do not guarantee access. Stop other Gecko MCP clients before switching.
@@ -66,7 +70,7 @@ Run `npm run package` to build the portable archives. The build downloads SHA-25
 
 - `npm test` exercises the server over stdio and WebSocket.
 - `npm run test:browser` runs a local HTML fixture in a temporary headless profile. Set `BROWSER_BIN` to an absolute executable path to choose the browser. The default is Firefox on Windows. The test injects automatic approval into a temporary copy of the panel opened as a tab. Manual toolbar and OS interactions require separate checks.
-- `npm run build` creates the unsigned extension archive `dist/gecko-mcp.zip`. Only extension files are included. Keep the Node server installed separately.
+- `npm run build` creates the unsigned extension archive `dist/v<version>/gecko-mcp.zip`. Only extension files are included. For development, load `extension/manifest.json` so the browser does not lock the build output.
 
 ## Origin and license
 

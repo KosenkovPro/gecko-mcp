@@ -17,6 +17,7 @@ function clearReview() {
   ui("details").textContent = ui("target").textContent = "";
 }
 function disconnect(reason) {
+  endChat();
   socket?.close();
   socket = null;
   paired = false;
@@ -34,7 +35,7 @@ function disconnect(reason) {
 ui("stop").onclick = () => disconnect("Disconnected");
 ui("connect").onsubmit = async (event) => {
   event.preventDefault();
-  ui("manual").hidden = ui("connect").hidden = true;
+  ui("chat").hidden = ui("manual").hidden = ui("connect").hidden = true;
   ui("stop").hidden = false;
   statusText("Connecting…");
   const secret = ui("key").value;
@@ -112,6 +113,7 @@ function reply(msg, result, error) {
       ui("image").hidden = false;
     } else ui("result").value = error || JSON.stringify(result, null, 2);
     statusText(error || "Completed · " + msg.tool);
+    if (chatSession) chatResult(msg, error, result);
     return;
   }
   const data = JSON.stringify({ id: msg.id, result, error });
@@ -178,8 +180,11 @@ function resetOutput() {
   ui("output").hidden = ui("image").hidden = true;
   ui("image").removeAttribute("src");
   ui("result").value = "";
+  ui("insert").hidden = true;
 }
 ui("manual").onclick = async () => {
+  ui("chat").hidden = true;
+  ui("manualSteps").hidden = false;
   ui("manual").hidden = ui("connect").hidden = true;
   try {
     const win = await browser.windows.getCurrent();
@@ -210,4 +215,6 @@ ui("import").onsubmit = async (event) => {
   }
 };
 for (const id of ["instructions", "result"])
-  ui(id).onclick = () => ui(id).select();
+  ui(id).onclick = () => {
+    if (ui(id).readOnly) ui(id).select();
+  };

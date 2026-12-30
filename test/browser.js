@@ -4,15 +4,77 @@ const http = require("node:http");
 const { setTimeout: delay } = require("node:timers/promises");
 const launch = require("./launch");
 const withClient = require("./client");
+const fs = require("node:fs");
+const path = require("node:path");
 
 withClient(async ({ key, port, call }) => {
+  const positions = Buffer.from(
+    new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]).buffer,
+  );
+  const model = JSON.stringify({
+    asset: { version: "2.0" },
+    scene: 0,
+    scenes: [{ nodes: [0] }],
+    nodes: [{ mesh: 0 }],
+    meshes: [{ primitives: [{ attributes: { POSITION: 0 } }] }],
+    buffers: [
+      {
+        byteLength: 36,
+        uri:
+          "data:application/octet-stream;base64," +
+          positions.toString("base64"),
+      },
+    ],
+    bufferViews: [{ buffer: 0, byteLength: 36 }],
+    accessors: [
+      {
+        bufferView: 0,
+        componentType: 5126,
+        count: 3,
+        type: "VEC3",
+        min: [0, 0, 0],
+        max: [1, 1, 0],
+      },
+    ],
+  });
+  let authorized = false;
+  const storage = http
+    .createServer((req, res) => {
+      if (!authorized || req.url !== "/triangle.gltf")
+        return res.writeHead(403).end();
+      res.writeHead(200, {
+        "Content-Type": "model/gltf+json",
+        "Content-Disposition": 'attachment; filename="triangle.gltf"',
+      });
+      res.end(model);
+    })
+    .listen(0, "127.0.0.1");
+  await once(storage, "listening");
   const site = http
     .createServer((req, res) => {
+      if (req.url === "/download") {
+        if (req.headers.cookie !== "fixture=active")
+          return res.writeHead(403).end();
+        authorized = true;
+        return res
+          .writeHead(302, {
+            Location:
+              "http://127.0.0.1:" + storage.address().port + "/triangle.gltf",
+          })
+          .end();
+      }
+      if (req.url === "/")
+        res.setHeader(
+          "Set-Cookie",
+          "fixture=active; HttpOnly; SameSite=Lax; Path=/",
+        );
       res.setHeader("Content-Type", "text/html");
       res.end(`<!doctype html><title>Fixture</title><h1>Local test</h1>
       <input id="q" aria-label="Search"><input type="file" id="file" onchange="document.querySelector('h1').innerText=this.files[0].name">
       <select id="s"><option>A</option><option>B</option></select>
       <button id="b" onclick="document.querySelector('h1').innerText=document.querySelector('#q').value+document.querySelector('#s').value;console.log('clicked');fetch('/ping')">Go</button>
+      <button id="formats" onclick="document.getElementById('gltf').hidden=false">Download 3D Model</button>
+      <a hidden id="gltf" href="/download">Download glTF</a>
       <dialog open>Review</dialog><div style="height:200vh"></div>`);
     })
     .listen(0, "127.0.0.1");
@@ -67,7 +129,7 @@ withClient(async ({ key, port, call }) => {
   `,
   );
   try {
-    await launch(files, async (send) => {
+    await launch(files, async (send, downloads) => {
       async function run(name, args) {
         const result = await call(name, args);
         if (result.isError) throw Error(name + " " + result.content[0].text);
@@ -138,6 +200,27 @@ withClient(async ({ key, port, call }) => {
         /Cross-origin/,
       );
       await run("tabs_activate", t);
+      assert.equal((await fetch(url + "download")).status, 403);
+      await run("click", { tabId, selector: "#formats" });
+      const link = (await run("snapshot", t)).find(
+        (n) => n.label === "Download glTF",
+      );
+      assert(link);
+      await run("click", { tabId, selector: link.selector });
+      const file = path.join(downloads, "triangle.gltf");
+      for (let i = 0; i < 100; i++) {
+        if (
+          fs.existsSync(file) &&
+          fs.statSync(file).size === Buffer.byteLength(model)
+        )
+          break;
+        await delay(100);
+      }
+      assert(authorized);
+      assert.equal(fs.readFileSync(file, "utf8"), model);
+      console.log(
+        "ok authenticated glTF download through redirect, file bytes match",
+      );
       await run("navigate", { tabId, url: url + "next" });
       await delay(300);
       await run("history", { tabId, action: "reload" });
@@ -145,6 +228,7 @@ withClient(async ({ key, port, call }) => {
     });
   } finally {
     site.close();
+    storage.close();
   }
 }).catch((error) => {
   console.error(error);

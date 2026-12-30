@@ -25,11 +25,11 @@ ${rows.map(([os,cpu,target,start])=>"| "+os+" | "+cpu+" | [⬇ ZIP · "+target+"
 
 1. Open Firefox or LibreWolf 142+ and enter \`about:debugging#/runtime/this-firefox\`.
 2. Click **Load Temporary Add-on** and select **gecko-mcp.zip** inside the extracted folder. Leave this inner ZIP intact. Repeat after restarting the browser.
-3. Press **Alt+M**. Use **ChatGPT manual mode** on any plan. Copy the instructions into chat, paste back one JSON command and review it. No API key or launcher is needed.
+3. Press **Alt+M**. In an existing chat, choose **Link current ChatGPT conversation** and insert the instructions. Send the draft, click or drag the command link and review it. You send each reply. No API key or launcher is needed.
 4. For local Codex / Claude Code, run the launcher and choose **2**. For direct ChatGPT access choose **3**. This requires [Secure MCP Tunnel](https://developers.openai.com/api/docs/guides/secure-mcp-tunnels), a private tunnel, a runtime API key and workspace permission. A Pro subscription alone does not guarantee these.
 
-**По-русски:** откройте файл **START-HERE.txt**. Временное расширение загружается из внутреннего архива **gecko-mcp.zip**. Для любого тарифа доступен ручной обмен командами. Для прямого подключения нужен доступ к туннелю OpenAI. Никому не передавайте ключи.
+**По-русски:** откройте **START-HERE.txt**. Загрузите внутренний архив **gecko-mcp.zip** как временное дополнение. В существующей беседе ChatGPT нажмите **Alt+M → Link current ChatGPT conversation → Insert instructions in ChatGPT**. Отправьте черновик. Нажмите ссылку из ответа и проверьте действие в панели. Для этого режима туннель и ключи не нужны. Сообщения отправляете вы.
 
-Unsigned portable packages. Use a separate profile. No automatic chat scraping. Review every action and any data you share. The live OpenAI connection requires your own credentials and was not tested here.
+Unsigned portable packages. Use a separate profile. Review every action and any data you share. Chat links are experimental and depend on the web editor. The separate Secure MCP Tunnel mode requires your own credentials and was only tested offline.
 
 [Русская инструкция](https://github.com/KosenkovPro/gecko-mcp/blob/v${version}/README.ru.md) · [Security](https://github.com/KosenkovPro/gecko-mcp/blob/v${version}/SECURITY.md) · [SHA-256](${base}SHA256SUMS.txt) · [Extension only / Только расширение](${base}gecko-mcp.zip)`);

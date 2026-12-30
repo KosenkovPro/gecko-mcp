@@ -4,6 +4,8 @@ Gecko MCP connects a trusted local MCP client to a browser profile. A page may c
 
 ## ChatGPT modes
 
+Chat links bind to one existing conversation until navigation or disconnect. A trusted click on a local action link or a drop into the sidebar proposes a command. The displayed link label can be misleading. Review the decoded action before approving. Never include secrets in a command URL. The extension does not scan answers or press Send. Inserting a draft exposes it to the site immediately, even before sending. Only fixed success notices and a new tab ID can be inserted automatically. Page data requires a separate click. The extension blocks targeting the linked tab by ID.
+
 Manual mode runs locally. It accepts a single validated command per review. Page data can contain private information or prompt injection. Select only the data you intend to share. Disconnect to clear the result.
 
 Tunnel mode connects an OpenAI-hosted endpoint to the local stdio server. Use a private, single-user tunnel. The local server cannot distinguish users of a shared tunnel. Never publish your browser connection to an organization. Tool responses are transmitted through OpenAI. The launcher passes the runtime key to the tunnel client through its process environment. Never supply an admin key. Use a separate profile, keep the launcher private and stop the process after use.
