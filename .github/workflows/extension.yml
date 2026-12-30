@@ -1,6 +1,11 @@
 name: Prepare signed extension update
 on:
   workflow_dispatch:
+    inputs:
+      recover:
+        description: Retrieve the version already signed by Mozilla
+        type: boolean
+        default: false
 permissions:
   contents: write
 concurrency:
@@ -33,12 +38,22 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          if ! gh release view "$TAG" >/dev/null 2>&1; then
-            gh release create "$TAG" --target "$GITHUB_SHA" --draft --title "Gecko MCP $TAG" --notes "Prepare release notes and portable archives before publishing."
+          repo="repos/$GITHUB_REPOSITORY/releases"
+          id=$(gh api "$repo?per_page=100" | jq -r --arg tag "$TAG" '.[] | select(.tag_name==$tag) | .id')
+          if [[ -z "$id" ]]; then
+            id=$(gh api "$repo" -f tag_name="$TAG" -f target_commitish="$GITHUB_SHA" -F draft=true -f name="Gecko MCP $TAG" --jq .id)
           fi
-          test "$(gh release view "$TAG" --json isDraft --jq .isDraft)" = true
-          test "$(gh release view "$TAG" --json assets --jq '[.assets[].name | select(.=="gecko-mcp.xpi" or .=="updates.json")] | length')" = 0
+          [[ "$id" =~ ^[0-9]+$ ]]
+          gh api "$repo/$id" | jq -e --arg tag "$TAG" '.draft and .tag_name==$tag'
+          echo "RELEASE_ID=$id" >> "$GITHUB_ENV"
+      - name: Recover signed extension from AMO
+        if: inputs.recover
+        env:
+          WEB_EXT_API_KEY: ${{ secrets.AMO_JWT_ISSUER }}
+          WEB_EXT_API_SECRET: ${{ secrets.AMO_JWT_SECRET }}
+        run: node scripts/recover-signed.js
       - name: Request Mozilla signing for self-distribution
+        if: ${{ !inputs.recover }}
         env:
           WEB_EXT_API_KEY: ${{ secrets.AMO_JWT_ISSUER }}
           WEB_EXT_API_SECRET: ${{ secrets.AMO_JWT_SECRET }}
@@ -53,5 +68,15 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          test "$(gh release view "$TAG" --json isDraft --jq .isDraft)" = true
-          gh release upload "$TAG" "dist/$TAG/gecko-mcp.xpi" "dist/$TAG/updates.json"
+          api="repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID"
+          gh api "$api" | jq -e --arg tag "$TAG" '.draft and .tag_name==$tag'
+          for name in gecko-mcp.xpi updates.json; do
+            file="dist/$TAG/$name"
+            hash="sha256:$(sha256sum "$file" | cut -d' ' -f1)"
+            old=$(gh api "$api" | jq -r --arg name "$name" '.assets[] | select(.name==$name) | .digest')
+            if [[ -n "$old" ]]; then
+              test "$old" = "$hash"
+              continue
+            fi
+            curl -fsS "https://uploads.github.com/$api/assets?name=$name" -H "Authorization: Bearer $GH_TOKEN" -H "Content-Type: application/octet-stream" --data-binary "@$file" | jq -e --arg hash "$hash" '.digest==$hash'
+          done
