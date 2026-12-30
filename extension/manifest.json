@@ -1,0 +1,54 @@
+{
+  "manifest_version": 2,
+  "name": "Gecko MCP",
+  "description": "Review and run local MCP browser actions in Firefox and LibreWolf.",
+  "version": "0.1.0",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "gecko-mcp@kosenkov.pro",
+      "strict_min_version": "142.0",
+      "data_collection_permissions": {
+        "required": [
+          "browsingActivity",
+          "websiteContent",
+          "websiteActivity",
+          "personalCommunications"
+        ]
+      }
+    }
+  },
+  "icons": {
+    "48": "icon.svg"
+  },
+  "permissions": [
+    "tabs",
+    "scripting",
+    "downloads",
+    "webRequest",
+    "<all_urls>"
+  ],
+  "incognito": "not_allowed",
+  "background": {
+    "scripts": [
+      "background.js"
+    ]
+  },
+  "browser_action": {
+    "default_title": "Open Gecko MCP",
+    "default_icon": "icon.svg"
+  },
+  "sidebar_action": {
+    "default_title": "Gecko MCP",
+    "default_panel": "panel.html",
+    "open_at_install": false
+  },
+  "content_security_policy": "script-src 'self'; object-src 'none'; connect-src ws://127.0.0.1:*",
+  "commands": {
+    "_execute_browser_action": {
+      "suggested_key": {
+        "default": "Alt+M"
+      },
+      "description": "Open Gecko MCP"
+    }
+  }
+}

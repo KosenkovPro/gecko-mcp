@@ -1,0 +1,192 @@
+#!/usr/bin/env node
+// Adapted from KosenkovPro/librewolf-source mcp-server/server.js (MPL-2.0).
+"use strict";
+const readline = require("node:readline");
+const { bridge, getKey } = require("./bridge");
+const TOOLS = require("./tools");
+const ajv = new (require("ajv"))({ ownProperties: true });
+const validators = new Map(
+  TOOLS.map((t) => [t.name, ajv.compile(t.inputSchema)]),
+);
+if (process.argv.includes("--pair")) {
+  console.log(getKey(true));
+  process.exit(0);
+}
+const taskQueue = [];
+let key;
+try {
+  key = getKey(false);
+} catch {
+  console.error("Set up Gecko MCP first with node server.js --pair");
+  process.exit(1);
+}
+const connection = bridge(
+  key,
+  Number(process.env.GECKO_MCP_PORT || 8977),
+  (text) => {
+    if (taskQueue.length >= 10) taskQueue.shift();
+    taskQueue.push(text);
+  },
+);
+const PROTOCOL_VERSIONS = [
+  "2025-11-25",
+  "2025-06-18",
+  "2025-03-26",
+  "2024-11-05",
+];
+const DEFAULT_PROTOCOL_VERSION = PROTOCOL_VERSIONS[0];
+
+/** Writes a message of the protocol on the standard output. */
+function sendMessage(message) {
+  process.stdout.write(`${JSON.stringify(message)}\n`);
+}
+
+/** The answer of the protocol to a request. */
+function sendResult(id, result) {
+  sendMessage({ jsonrpc: "2.0", id, result });
+}
+
+/** The answer of the protocol to a request that failed. */
+function sendError(id, code, message) {
+  sendMessage({ jsonrpc: "2.0", id, error: { code, message } });
+}
+
+/** Handles a message of the protocol of the agents. */
+async function handleRequest(message) {
+  const { id, method, params } = message;
+
+  if (id === undefined && method !== "notifications/cancelled") return;
+  switch (method) {
+    case "initialize": {
+      const wanted = params && params.protocolVersion;
+      const version = PROTOCOL_VERSIONS.includes(wanted)
+        ? wanted
+        : DEFAULT_PROTOCOL_VERSION;
+      sendResult(id, {
+        protocolVersion: version,
+        capabilities: { tools: {}, prompts: {} },
+        serverInfo: { name: "gecko-mcp", version: "0.1.0" },
+      });
+      return;
+    }
+
+    case "notifications/initialized":
+      return;
+    case "notifications/cancelled":
+      if (method === "notifications/cancelled")
+        connection.cancel(params?.requestId);
+      return;
+
+    case "ping":
+      sendResult(id, {});
+      return;
+
+    case "tools/list":
+      sendResult(id, { tools: TOOLS });
+      return;
+
+    case "tools/call": {
+      const name = params && params.name;
+      const args = (params && params.arguments) || {};
+
+      try {
+        const validate = validators.get(name);
+        if (!validate || !validate(args))
+          throw Error("Unknown tool or invalid arguments");
+        const result = await connection.call(id, name, args);
+        if (name === "screenshot") {
+          sendResult(id, {
+            content: [{ type: "image", mimeType: "image/png", data: result }],
+          });
+          return;
+        }
+        sendResult(id, {
+          content: [{ type: "text", text: JSON.stringify(result, null, 2) }],
+        });
+      } catch (error) {
+        sendResult(id, {
+          content: [
+            {
+              type: "text",
+              text: `The browser could not do it: ${error.message}`,
+            },
+          ],
+          isError: true,
+        });
+      }
+      return;
+    }
+
+    case "prompts/list":
+      sendResult(id, {
+        prompts: [
+          {
+            name: "browser_task",
+            description:
+              "Gives the task that the user wrote in the console of the browser.",
+            arguments: [],
+          },
+        ],
+      });
+      return;
+
+    case "prompts/get": {
+      if (params?.name !== "browser_task")
+        return sendError(id, -32602, "Unknown prompt");
+      const text = taskQueue.shift() || "";
+      sendResult(id, {
+        description: "The task of the user",
+        messages: [
+          {
+            role: "user",
+            content: { type: "text", text },
+          },
+        ],
+      });
+      return;
+    }
+
+    case "resources/list":
+      sendResult(id, { resources: [] });
+      return;
+
+    default:
+      if (id !== undefined) {
+        sendError(id, -32601, `Unknown method: ${method}`);
+      }
+  }
+}
+
+/** The line of the standard input is a message of the protocol. */
+const lines = readline.createInterface({ input: process.stdin });
+
+lines.on("line", async (line) => {
+  const text = line.trim();
+  if (!text) {
+    return;
+  }
+
+  let message;
+  try {
+    message = JSON.parse(text);
+  } catch (error) {
+    sendError(null, -32700, "The message is not a valid json");
+    return;
+  }
+
+  try {
+    if (
+      !message ||
+      message.jsonrpc !== "2.0" ||
+      typeof message.method !== "string"
+    )
+      return sendError(null, -32600, "Invalid request");
+    await handleRequest(message);
+  } catch (error) {
+    if (message.id !== undefined) {
+      sendError(message.id, -32603, String(error.message || error));
+    }
+  }
+});
+
+lines.on("close", () => connection.close());

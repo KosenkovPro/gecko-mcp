@@ -1,0 +1,156 @@
+const ui = (id) => document.getElementById(id);
+const statusText = (text) => (ui("status").textContent = text);
+let socket,
+  paired = false,
+  pending;
+const hex = (bytes) =>
+  Array.from(new Uint8Array(bytes), (b) =>
+    b.toString(16).padStart(2, "0"),
+  ).join("");
+const bytes = (value) =>
+  Uint8Array.from(value.match(/../g), (b) => parseInt(b, 16));
+const encode = (text) => new TextEncoder().encode(text);
+function clearReview() {
+  pending = null;
+  ui("review").hidden = true;
+  ui("file").value = "";
+  ui("details").textContent = ui("target").textContent = "";
+}
+function disconnect(reason) {
+  socket?.close();
+  socket = null;
+  paired = false;
+  clearReview();
+  requests.clear();
+  browser.webRequest.onCompleted.removeListener(record);
+  ui("connect").hidden = false;
+  ui("stop").hidden = ui("prompt").hidden = true;
+  statusText(reason);
+}
+ui("stop").onclick = () => disconnect("Disconnected");
+ui("connect").onsubmit = async (event) => {
+  event.preventDefault();
+  ui("connect").hidden = true;
+  ui("stop").hidden = false;
+  statusText("Connecting…");
+  const secret = ui("key").value;
+  const port = Number(ui("port").value);
+  if (!Number.isInteger(port) || port < 1024 || port > 65535)
+    return disconnect("Invalid port");
+  ui("key").value = "";
+  const ws = (socket = new WebSocket("ws://127.0.0.1:" + port + "/bridge"));
+  setTimeout(() => {
+    if (socket === ws && !paired) disconnect("Pairing timed out");
+  }, 8000);
+  const nonce = hex(crypto.getRandomValues(new Uint8Array(32)));
+  let challenge, key;
+  ws.onclose = () => {
+    if (ws === socket)
+      disconnect("Disconnected. Check the server, port and key.");
+  };
+  ws.onmessage = async (event) => {
+    if (ws !== socket) return;
+    try {
+      const msg = JSON.parse(event.data);
+      if (!challenge) {
+        if (!/^[a-f0-9]{64}$/.test(msg.challenge)) throw Error();
+        challenge = msg.challenge;
+        key = await crypto.subtle.importKey(
+          "raw",
+          bytes(secret),
+          { name: "HMAC", hash: "SHA-256" },
+          false,
+          ["sign", "verify"],
+        );
+        const proof = await crypto.subtle.sign(
+          "HMAC",
+          key,
+          encode("browser:" + challenge + nonce),
+        );
+        ws.send(JSON.stringify({ nonce, proof: hex(proof) }));
+      } else if (!paired) {
+        if (
+          !(await crypto.subtle.verify(
+            "HMAC",
+            key,
+            bytes(msg.proof),
+            encode("server:" + challenge + nonce),
+          ))
+        )
+          throw Error();
+        const win = await browser.windows.getCurrent();
+        if (ws !== socket || win.incognito) throw Error();
+        windowId = win.id;
+        paired = true;
+        browser.webRequest.onCompleted.addListener(record, {
+          urls: ["http://*/*", "https://*/*"],
+          windowId,
+        });
+        statusText("Connected · this window only");
+        ui("prompt").hidden = false;
+      } else if (msg.cancel) {
+        if (pending?.id === msg.cancel) clearReview();
+      } else {
+        pending = msg;
+        try {
+          if (msg.args.url) msg.args.url = safeUrl(msg.args.url).href;
+          if (msg.args.tabId) msg.expected = await target(msg.args.tabId);
+          if (pending !== msg) return;
+          ui("name").textContent = msg.tool;
+          ui("target").textContent = msg.expected || "This window";
+          ui("details").textContent = JSON.stringify(msg.args, null, 2).replace(
+            /[\u202a-\u202e\u2066-\u2069]/g,
+            "�",
+          );
+          ui("file").hidden = msg.tool !== "upload_file";
+          ui("review").hidden = false;
+        } catch (e) {
+          reply(msg, null, String(e));
+        }
+      }
+    } catch {
+      if (ws === socket) disconnect("Connection failed");
+    }
+  };
+};
+function reply(msg, result, error) {
+  if (!msg || pending !== msg) return;
+  const data = JSON.stringify({ id: msg.id, result, error });
+  socket.send(
+    data.length > 10000000
+      ? JSON.stringify({ id: msg.id, error: "Result too large" })
+      : data,
+  );
+  clearReview();
+  statusText(error || "Completed · " + msg.tool);
+}
+ui("reject").onclick = () => reply(pending, null, "Denied by user");
+ui("allow").onclick = async () => {
+  const msg = pending;
+  if (!msg || !paired || ui("review").hidden) return;
+  ui("review").hidden = true;
+  try {
+    let upload;
+    if (msg.tool === "upload_file") {
+      const file = ui("file").files[0];
+      if (!file || file.size > 5242880)
+        throw Error("Pick one file up to 5 MiB");
+      const data = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result.split(",")[1]);
+        reader.onerror = () => reject(reader.error);
+        reader.readAsDataURL(file);
+      });
+      upload = { name: file.name, type: file.type, data };
+    }
+    if (pending === msg) reply(msg, await runTool(msg, upload));
+  } catch (e) {
+    reply(msg, null, String(e));
+  }
+};
+ui("prompt").onsubmit = (event) => {
+  event.preventDefault();
+  socket.send(JSON.stringify({ prompt: ui("task").value }));
+  ui("task").value = "";
+  statusText("Queued · retrieve browser_task in your MCP client");
+};

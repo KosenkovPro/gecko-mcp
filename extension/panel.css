@@ -1,0 +1,64 @@
+html {
+  color-scheme: light dark;
+  font: 14px/1.5 system-ui;
+}
+body {
+  margin: 18px;
+  overflow-wrap: anywhere;
+}
+header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 20px;
+  font-weight: 700;
+}
+input,
+textarea,
+pre,
+button {
+  padding: 9px;
+  border-radius: 7px;
+  border: 1px solid #8794ab80;
+  font: inherit;
+}
+input,
+textarea,
+pre {
+  width: 100%;
+  box-sizing: border-box;
+  margin: 5px 0 12px;
+}
+pre {
+  white-space: pre-wrap;
+  font: 13px monospace;
+  max-height: 40vh;
+  overflow: auto;
+}
+button {
+  cursor: pointer;
+  font-weight: 600;
+}
+#connect button,
+#allow {
+  background: #126355;
+  color: white;
+}
+#status {
+  background: #77979924;
+  padding: 10px;
+  border-radius: 7px;
+}
+#target {
+  font-weight: 600;
+  unicode-bidi: isolate;
+}
+section,
+#prompt {
+  border-top: 1px solid #8794ab60;
+  margin-top: 20px;
+  padding-top: 14px;
+}
+h2 {
+  font-size: 16px;
+}

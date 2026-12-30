@@ -1,2 +1,63 @@
 # gecko-mcp
 Open-source MCP server and browser extension for Firefox and LibreWolf. Give AI agents control over your browser with local-first automation, privacy and user-controlled permissions.
+
+[Инструкция на русском](README.ru.md) · [Security and privacy](SECURITY.md)
+
+Gecko MCP pairs one desktop browser window with a local stdio MCP client. The sidebar asks for approval before each tool call, including reads. This is a development build. Use a separate browsing profile for testing.
+
+## Quick start
+
+Use Node.js 22.15+ and desktop Firefox or LibreWolf 142+. From the repository root run
+
+```sh
+npm ci
+node server.js --pair
+```
+
+The second command prints a private key, creating it on first use in `~/.gecko-mcp/pairing.key`. Keep it out of chat, Git, screenshots and client configuration. Run the command again to display the same key.
+
+1. Choose one MCP client below. Let the client start the server. No separate daemon is needed.
+2. In your browser open `about:debugging#/runtime/this-firefox`, click **Load Temporary Add-on**, and choose `extension/manifest.json`. [Temporary installations](https://extensionworkshop.com/documentation/develop/temporary-installation-in-firefox/) last until browser restart.
+3. Click the extension button or press **Alt+M**. Enter the key and click **Connect**. Leave the sidebar open.
+4. Ask the agent to list your tabs, open https://example.org and read its heading. Review each request and choose **Allow once** or **Deny**. Select **Disconnect** when finished.
+
+### [Codex](https://developers.openai.com/codex/mcp/)
+
+Add this table to `~/.codex/config.toml`, adjusting the absolute path. Restart the client.
+
+```toml
+[mcp_servers.gecko]
+command = "node"
+args = ["D:/Projects/GitHub/KosenkovPro/gecko-mcp/server.js"]
+tool_timeout_sec = 150
+```
+
+### [Claude Code](https://code.claude.com/docs/en/mcp)
+
+```sh
+claude mcp add --transport stdio gecko -- node "/absolute/path/to/gecko-mcp/server.js"
+```
+
+The browser's WebSocket port is private to this extension. It is not a remote MCP endpoint. [ChatGPT web](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt) needs a separate remote MCP transport, which this build does not provide. Never forward port 8977.
+
+## Tools
+
+| Area | Tools | Scope |
+| --- | --- | --- |
+| Tabs | `tabs_list`, `tabs_create`, `tabs_activate`, `tabs_close`, `navigate`, `history` | HTTP(S) tabs in the paired window. History supports back, forward and reload. |
+| Reading | `read_page`, `snapshot`, `wait_for`, `screenshot` | Paginated text, DOM roles and labels, visible element wait and PNG capture. |
+| Interaction | `click`, `fill`, `press_key`, `scroll`, `select_option`, `dialog` | Top-level CSS selectors. Inspect and dismiss HTML dialogs. |
+| Files | `upload_file`, `download` | Pick one file up to 5 MiB in the sidebar. Direct downloads require an initial same-origin URL and request Save As. |
+| Diagnostics | `console_logs`, `network_requests` | First console call starts a five-minute capture. Later calls read up to 100 entries. Request metadata includes origins, methods, types and status codes. |
+
+The sidebar can queue text for the MCP prompt `browser_task`. A client must retrieve it explicitly. There is no built-in LLM, voice recorder or arbitrary JavaScript tool. Keyboard events are synthetic. Sites may ignore them. The DOM snapshot approximates accessible names and roles. It does not expose the native accessibility tree. Browser chrome, private windows, OS dialogs, native JavaScript prompts, protected pages, cross-frame selectors and closed shadow roots are outside the scope of this build.
+
+## Development
+
+- `npm test` exercises the server over stdio and WebSocket.
+- `npm run test:browser` runs a local HTML fixture in a temporary headless profile. Set `BROWSER_BIN` to an absolute executable path to choose the browser. The default is Firefox on Windows. The test injects automatic approval into a temporary copy of the panel opened as a tab. Manual toolbar and OS interactions require separate checks.
+- `npm run build` creates the unsigned extension archive `dist/gecko-mcp.zip`. Only extension files are included. Keep the Node server installed separately.
+
+## Origin and license
+
+Adapted from [KosenkovPro/librewolf-source at 2ec29b4](https://github.com/KosenkovPro/librewolf-source/tree/2ec29b4), specifically the MCP server and LibreWolf MCP Console. Distributed under [MPL 2.0](LICENSE).

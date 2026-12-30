@@ -1,0 +1,22 @@
+{
+  "name": "gecko-mcp",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MPL-2.0",
+  "engines": {
+    "node": ">=22.15"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test test/*.test.js",
+    "build": "node build.js",
+    "test:browser": "node test/browser.js"
+  },
+  "dependencies": {
+    "ajv": "^8.21.0",
+    "ws": "^8.23.4"
+  },
+  "devDependencies": {
+    "fflate": "^0.8.4"
+  }
+}

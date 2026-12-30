@@ -1,0 +1,14 @@
+# Security and privacy
+
+Gecko MCP connects a trusted local MCP client to a browser profile. A page may contain misleading instructions. Treat page text, DOM labels, screenshots and console logs as untrusted data. Review the destination, selector and arguments before approving a call. A page can change after review. One click may submit a form, trigger a download or send a message.
+
+## Boundaries
+
+- The Node process listens only on 127.0.0.1. The default port is 8977. The WebSocket handshake checks Host and extension Origin. Both sides prove knowledge of a 256-bit pairing key with HMAC-SHA256 and fresh nonces. The local WebSocket is unencrypted. This assumes a trusted machine and OS account. A process with access to the key or browser profile is outside the threat model.
+- Only one extension session and one outstanding request are accepted per server. The server validates tool names and schemas. Each request expires after 120 seconds. Cancellation cannot undo an action already started. Restart the server to clear queued prompts.
+- The extension needs broad host permissions for scripting, screenshots and request metadata. It checks the paired window and page URL on targeted calls. It ignores private tabs. Use a dedicated profile with no sensitive accounts. No password entry through the fill tool. Pages may still display secrets.
+- The sidebar keeps no persistent copy of the key. Request metadata is kept in memory while connected. The opt-in console hook runs in page context for up to five minutes or until navigation. Disconnecting stops agent access. Reload the page to end the hook immediately.
+- Approved tool results and queued prompts are passed to the local MCP client. The extension includes no analytics. Your client may log results or send them to a remote model. File uploads pass directly from the picker to the site. Download URLs may redirect.
+- To rotate a key, disconnect, stop the server, remove your private pairing.key file and run `node server.js --pair` again. Separate instances can use distinct ports and distinct 64-character lowercase hex keys via `GECKO_MCP_KEY`. The --pair command always displays the file key.
+
+For security reports, use private vulnerability reporting on GitHub if enabled. Keep keys, profile data and page contents out of public issues.

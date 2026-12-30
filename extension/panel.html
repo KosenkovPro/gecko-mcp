@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <title>Gecko MCP</title>
+  <link rel="stylesheet" href="panel.css" />
+  <body>
+    <header><img src="icon.svg" width="30" alt="" /> Gecko MCP</header>
+    <p id="status" role="status">Disconnected</p>
+    <form id="connect">
+      <label
+        >Local port<input
+          id="port"
+          type="number"
+          min="1024"
+          max="65535"
+          value="8977"
+          required
+      /></label>
+      <label
+        >Pairing key<input
+          id="key"
+          type="password"
+          autocomplete="off"
+          required
+          maxlength="64"
+          pattern="[a-f0-9]{64}"
+      /></label>
+      <p>
+        Run <code>node server.js --pair</code> locally. Keep the key private.
+      </p>
+      <button>Connect</button>
+    </form>
+    <button id="stop" hidden>Disconnect</button>
+    <section id="review" hidden>
+      <h2>Review one action</h2>
+      <strong id="name"></strong>
+      <p id="target" dir="ltr"></p>
+      <pre id="details" dir="ltr"></pre>
+      <input id="file" type="file" hidden />
+      <p>
+        Check the destination and arguments. Responses go to the connected
+        agent.
+      </p>
+      <button id="reject">Deny</button>
+      <button id="allow">Allow once</button>
+    </section>
+    <form id="prompt" hidden>
+      <label
+        >Browser task<textarea id="task" maxlength="8000" required></textarea>
+      </label>
+      <button>Queue MCP prompt</button>
+    </form>
+    <script src="page.js"></script>
+    <script src="actions.js"></script>
+    <script src="panel.js"></script>
+  </body>
+</html>
