@@ -1,0 +1,59 @@
+name: Publish extension feed
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Published stable release tag to verify and promote
+        required: true
+permissions:
+  contents: write
+concurrency:
+  group: gecko-extension-feed
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.repository == 'KosenkovPro/gecko-mcp' && !github.event.release.prerelease && (github.event_name == 'release' || github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify published release and advance channel
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag || github.event.release.tag_name }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          repo="repos/$GITHUB_REPOSITORY"
+          gh api "$repo/releases/tags/$TAG" > release.json
+          jq -e '(.draft or .prerelease) | not' release.json
+          if ! jq -e 'any(.assets[]; .name == "gecko-mcp.xpi")' release.json; then
+            echo "Server-only release. Keeping the current feed."
+            exit 0
+          fi
+          base="https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG"
+          curl -fsSL --proto '=https' "$base/updates.json" -o next.json
+          curl -fsSL --proto '=https' "$base/gecko-mcp.xpi" -o package.xpi
+          hash="sha256:$(sha256sum package.xpi | cut -d' ' -f1)"
+          id="gecko-mcp@kosenkov.pro"
+          version="${TAG#v}"
+          unzip -p package.xpi manifest.json | jq -e --arg v "$version" --arg id "$id" '
+            .version == $v and .browser_specific_settings.gecko.id == $id and
+            .browser_specific_settings.gecko.update_url == "https://raw.githubusercontent.com/KosenkovPro/gecko-mcp/extension-updates/updates.json"'
+          unzip -Z1 package.xpi > files.txt
+          grep -Fxq META-INF/mozilla.rsa files.txt
+          grep -Fxq META-INF/mozilla.sf files.txt
+          jq -e --arg id "$id" --arg v "$version" --arg hash "$hash" --arg url "$base/gecko-mcp.xpi" '
+            (.addons | keys) == [$id] and
+            (.addons[$id].updates | length) == 1 and
+            (.addons[$id].updates[0] | .version == $v and .update_hash == $hash and .update_link == $url)' next.json
+          gh api "$repo/contents/updates.json?ref=extension-updates" > old.json
+          jq -r .content old.json | base64 -d > current.json
+          if cmp -s current.json next.json; then exit 0; fi
+          previous=$(jq -r --arg id "$id" '.addons[$id].updates[0].version // "0.0.0"' current.json)
+          [[ "$version" != "$previous" ]]
+          printf '%s\n' "$previous" "$version" | sort -V -C
+          gh api -X PUT "$repo/contents/updates.json" -f branch=extension-updates \
+            -f message="Publish signed Gecko MCP $TAG" -f sha="$(jq -r .sha old.json)" \
+            -f content="$(base64 -w0 next.json)" --silent

@@ -37,6 +37,14 @@ withClient(async ({ key, port, call }) => {
       },
     ],
   });
+  const json = Buffer.from(model.padEnd(Math.ceil(model.length / 4) * 4));
+  const glb = Buffer.alloc(20 + json.length);
+  glb.write("glTF");
+  glb.writeUInt32LE(2, 4);
+  glb.writeUInt32LE(glb.length, 8);
+  glb.writeUInt32LE(json.length, 12);
+  glb.write("JSON", 16);
+  json.copy(glb, 20);
   let authorized = false;
   const storage = http
     .createServer((req, res) => {
@@ -52,6 +60,20 @@ withClient(async ({ key, port, call }) => {
   await once(storage, "listening");
   const site = http
     .createServer((req, res) => {
+      if (req.url.startsWith("/3d-models/")) {
+        const uid = req.url.slice(-32);
+        res.setHeader("Content-Type","text/html");
+        return res.end(`<button onclick="document.querySelector('article').hidden=false">Download 3D Model</button>
+          <article hidden>This model is free
+          <div>.gltf <button onclick="location.href='/wrong'">DOWNLOAD</button></div>
+          <div>.glb <button onclick="const a=document.createElement('a');a.href='/file/${uid}.glb';a.download='triangle.glb';a.click()">DOWNLOAD</button></div></article>`);
+      }
+      if (req.url.startsWith("/file/")) {
+        if (req.headers.cookie !== "fixture=active") return res.writeHead(403).end();
+        res.writeHead(200, {"Content-Type":"application/octet-stream","Content-Disposition":'attachment; filename="triangle.glb"'});
+        res.write(glb.subarray(0, 20));
+        return setTimeout(() => res.end(req.url.startsWith("/file/b") ? "" : glb.subarray(20)), 300);
+      }
       if (req.url === "/download") {
         if (req.headers.cookie !== "fixture=active")
           return res.writeHead(403).end();
@@ -91,14 +113,58 @@ withClient(async ({ key, port, call }) => {
         ),
       )
     : require("../build")();
+  // Only in this disposable test package, route the model page to the fixture.
+  const origin = new URL(url).origin;
+  files["models.js"] = Buffer.from(String(files["models.js"])
+    .replace('"https://sketchfab.com"', JSON.stringify(origin))
+    .replace('"https://sketchfab.com/*"', '"http://localhost/*"')
+    .replace("const {url} = message.args;", 'const url = message.args.url.replace("https://sketchfab.com", modelOrigin);'));
+  files["manifest.json"] = Buffer.from(String(files["manifest.json"])
+    .replace("connect-src ", "connect-src " + origin + " "));
   files["panel.js"] = Buffer.from(files["panel.js"]);
   files["background.js"] = Buffer.from(
-    'browser.tabs.create({url:browser.runtime.getURL("panel.html")});',
+    `const openPanel = () => browser.tabs.create({url:browser.runtime.getURL("panel.html"),active:false});
+    openPanel();
+    const renderStatus = statusText;
+    statusText = text => {
+      renderStatus(text);
+      if (text === "Completed · tabs_close") {
+        const owner = windowId;
+        browser.windows.create({url:"about:blank"}).then(()=>browser.windows.remove(owner));
+      }
+      if (waiting && pending.tool === "tabs_list" && !panels.size)
+        setTimeout(openPanel,300);
+    };`,
   );
   files["panel.js"] = Buffer.from(
     files["panel.js"] +
       `
     (async()=>{
+    const watchReviews = () => {
+      const approve = () => {
+        if(ui("review").hidden) return;
+        if(pending.tool==="download_model") return ui("reject").click();
+        if(pending.tool==="upload_file") {
+          const dt=new DataTransfer();
+          dt.items.add(new File(["fixture"],"fixture.txt"));
+          ui("file").files=dt.files;
+        }
+        ui(pending.tool==="history"&&pending.args.action==="back"?"reject":"allow").click();
+      };
+      new MutationObserver(approve).observe(ui("review"),{attributes:true,attributeFilter:["hidden"]});
+      approve();
+    };
+    const bg=await browser.runtime.getBackgroundPage();
+    if(bg.testStarted){
+      for(let i=0;i<100 && !paired;i++) await new Promise(resolve=>setTimeout(resolve,30));
+      if(!paired || !socket || !ui("autoModels").checked || pending?.tool!=="tabs_list")
+        throw Error("Session or pending review not restored");
+      return watchReviews();
+    }
+    bg.testStarted=true;
+    if (!ui("autoModels").getClientRects().length || ui("autoModels").checked ||
+        ui("version").textContent !== "v"+browser.runtime.getManifest().version)
+      throw Error("Missing version or Sketchfab session option");
     ui("manual").click();
     for(let i=0;i<50&&!paired;i++) await new Promise(resolve=>setTimeout(resolve,20));
     if(!paired||socket) throw Error("Manual startup failed");
@@ -113,18 +179,37 @@ withClient(async ({ key, port, call }) => {
     if(!Array.isArray(JSON.parse(ui("result").value))) throw Error("Missing manual response");
     ui("stop").click();
     if(ui("result").value||paired) throw Error("Manual shutdown failed");
-    ui("key").value="${key}";
+    const loadKey=async (value,name="pairing.key")=>{
+      const data=new DataTransfer();
+      data.items.add(new File([value],name));
+      ui("pairingFile").files=data.files;
+      await ui("pairingFile").onchange({target:ui("pairingFile")});
+    };
+    await loadKey("invalid");
+    if(ui("key").value)throw Error("Invalid key accepted");
+    await suggestPort(null,async p=>p===8978);
+    if(ui("port").value!=="8978")throw Error("Busy port selected");
+    await suggestPort(null,async ()=>false);
+    if(ui("port").value)throw Error("Unavailable port selected");
+    const realProbe=availableBridge;
+    availableBridge=async ()=>true;
+    for (const [name,port] of [["Firefox",8978],["LibreWolf",8977]]) {
+      await loadKey("${key}", "pairing-"+name+".key");
+      if(ui("key").value!=="${key}"||Number(ui("port").value)!==port)throw Error("Profile import failed");
+    }
+    await loadKey("${key}", "other.key");
+    if(ui("key").value)throw Error("Unexpected filename accepted");
+    await loadKey("${key}");
+    if(ui("key").value!=="${key}"||ui("pairingFile").files.length)throw Error("Key import failed");
+    availableBridge=realProbe;
+    if(!await availableBridge(${port})) throw Error("Real bridge discovery failed");
     ui("port").value="${port}";
+    ui("port").dispatchEvent(new Event("input"));
+    await suggestPort(null,async ()=>true);
+    if(ui("port").value!=="${port}")throw Error("Manual port overwritten");
+    ui("autoModels").checked=true;
     ui("connect").requestSubmit();
-    new MutationObserver(()=>{
-      if(ui("review").hidden) return;
-      if(pending.tool==="upload_file") {
-        const dt=new DataTransfer();
-        dt.items.add(new File(["fixture"],"fixture.txt"));
-        ui("file").files=dt.files;
-      }
-      ui(pending.tool==="history"&&pending.args.action==="back"?"reject":"allow").click();
-    }).observe(ui("review"),{attributes:true,attributeFilter:["hidden"]});
+    watchReviews();
     })().catch(e=>statusText(e.message));
   `,
   );
@@ -168,6 +253,26 @@ withClient(async ({ key, port, call }) => {
         await delay(200);
       }
       await run("wait_for", { tabId, selector: "#q" });
+      const contexts = async () => (await send("browsingContext.getTree")).contexts;
+      const panel = (await contexts()).find(c=>c.url.endsWith("/panel.html"));
+      assert(panel);
+      await send("browsingContext.close",{context:panel.context});
+      const request = {url:"https://sketchfab.com/3d-models/tree-" + "a".repeat(32)};
+      const saved = await run("download_model", request);
+      assert.equal(saved.state, "complete");
+      assert.equal(saved.bytes, glb.length);
+      assert.deepEqual(fs.readFileSync(path.join(downloads, saved.filename)), glb);
+      const duplicate = await run("download_model", request);
+      assert.notEqual(duplicate.filename, saved.filename);
+      const broken = await call("download_model", {url: request.url.replace(/a{32}$/, "b".repeat(32))});
+      assert(broken.isError);
+      assert.match(broken.content[0].text, /incomplete GLB/);
+      assert(!(await contexts()).some(c=>c.url.endsWith("/panel.html")));
+      console.log("ok downloads completed with panel unloaded");
+      assert.equal((await run("tabs_list", {})).find(x => x.active).id, tabId);
+      assert((await contexts()).some(c=>c.url.endsWith("/panel.html")));
+      console.log("ok restored pending approval on reopen");
+      console.log("ok background GLB, duplicate, truncated response and active tab");
       assert((await run("snapshot", t)).some((n) => n.label === "Search"));
       assert.equal(
         (await run("dialog", { tabId, action: "inspect" })).text,
@@ -225,6 +330,18 @@ withClient(async ({ key, port, call }) => {
       await delay(300);
       await run("history", { tabId, action: "reload" });
       await run("tabs_close", t);
+      // Keep another window alive to distinguish window closure from browser exit.
+      for (let i=0; i<50; i++) {
+        const windows = await contexts();
+        if(windows.length && !windows.some(c=>c.url.endsWith("/panel.html")))break;
+        assert(i<49, "Paired test window still open");
+        await delay(100);
+      }
+      await delay(200);
+      const disconnected = await call("tabs_list", {});
+      assert(disconnected.isError);
+      assert.match(disconnected.content[0].text, /pair|disconnected/i);
+      console.log("ok paired window closure revokes background access");
     });
   } finally {
     site.close();

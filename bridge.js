@@ -8,9 +8,19 @@ const {
 const { readFileSync, writeFileSync, mkdirSync } = require("node:fs");
 const path = require("node:path");
 const dir = path.join(require("node:os").homedir(), ".gecko-mcp");
-const keyPath = path.join(dir, "pairing.key");
+function pairingPath() {
+  const profile = process.env.GECKO_MCP_PROFILE;
+  if (profile && !["Firefox", "LibreWolf"].includes(profile))
+    throw Error("Unknown Gecko MCP profile");
+  if (profile) return path.join(dir, "pairing-" + profile + ".key");
+  const legacy = path.join(dir, "pairing.key");
+  const wolf = path.join(dir, "pairing-LibreWolf.key");
+  const { existsSync } = require("node:fs");
+  return !existsSync(legacy) && existsSync(wolf) ? wolf : legacy;
+}
 
 function getKey(setup) {
+  const keyPath = pairingPath();
   if (setup) {
     mkdirSync(dir, { recursive: true, mode: 0o700 });
     try {

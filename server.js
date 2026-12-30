@@ -67,7 +67,7 @@ async function handleRequest(message) {
       sendResult(id, {
         protocolVersion: version,
         capabilities: { tools: {}, prompts: {} },
-        serverInfo: { name: "gecko-mcp", version: "0.3.0" },
+        serverInfo: { name: "gecko-mcp", version: require("./package.json").version },
       });
       return;
     }

@@ -1,3 +1,25 @@
+#autoModels {
+  width: auto;
+  margin: 0;
+  accent-color: #198565;
+}
+#modelOptions {
+  border: 1px solid #19856590;
+  border-radius: 9px;
+  padding: 12px;
+  margin: 12px 0;
+}
+#modelOptions label {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 8px 0;
+  cursor: pointer;
+}
+#version {
+  margin-inline-start: auto;
+  font-size: 13px;
+}
 html {
   color-scheme: light dark;
   font: 14px/1.5 system-ui;

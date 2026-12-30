@@ -214,8 +214,10 @@ function chatResult(msg, error, result) {
 
 ui("chat").onclick = async () => {
   if (paired || chatSession || socket) return;
+  ui("key").value = "";
   const session = (chatSession = {});
   ui("manual").hidden = ui("connect").hidden = ui("chat").hidden = true;
+  ui("modelOptions").hidden = true;
   ui("stop").hidden = false;
   try {
     const [tab] = await browser.tabs.query({

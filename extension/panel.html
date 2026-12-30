@@ -4,8 +4,15 @@
   <title>Gecko MCP</title>
   <link rel="stylesheet" href="panel.css" />
   <body>
-    <header><img src="icon.svg" width="30" alt="" /> Gecko MCP</header>
+    <header><img src="icon.svg" width="30" alt="" /> Gecko MCP <small id="version"></small></header>
     <p id="status" role="status">Disconnected</p>
+    <section id="modelOptions">
+      <strong>Sketchfab · GLB</strong>
+      <label><input id="autoModels" type="checkbox" autocomplete="off" />
+        <span id="modelLabel">Allow free GLB downloads without asking this session</span>
+      </label>
+      <small id="modelHint">Sign in on Sketchfab. No extra key. After connecting, close this panel if you like. Press Alt+M for approvals. Up to 100 MiB per file.</small>
+    </section>
     <button id="chat">Link current ChatGPT conversation</button>
     <div id="chatControls" hidden>
       <button id="setupChat">Insert instructions in ChatGPT</button>
@@ -59,7 +66,8 @@
           type="number"
           min="1024"
           max="65535"
-          value="8977"
+          placeholder="Auto · 8977 / 8978"
+          autocomplete="off"
           required
       /></label>
       <label
@@ -74,6 +82,9 @@
       <p>
         Run <code>node server.js --pair</code> locally. Keep the key private.
       </p>
+      <label>Or load your local pairing key (.key)
+        <input type="file" id="pairingFile" accept=".key" />
+      </label>
       <button>Connect</button>
     </form>
     <button id="stop" hidden>Disconnect</button>
@@ -97,6 +108,7 @@
       <button>Queue MCP prompt</button>
     </form>
     <script src="page.js"></script>
+    <script src="models.js"></script>
     <script src="actions.js"></script>
     <script src="tools.js"></script>
     <script src="commands.js"></script>

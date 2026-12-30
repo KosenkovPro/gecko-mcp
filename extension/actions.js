@@ -81,6 +81,8 @@ async function runTool(message, upload) {
         { back: "goBack", forward: "goForward", reload: "reload" }[args.action]
       ](tabId);
       return { ok: true };
+    case "download_model":
+      return downloadModel(message);
     case "download":
       if (safeUrl(url).origin !== safeUrl(expected).origin)
         throw Error("Cross-origin download");

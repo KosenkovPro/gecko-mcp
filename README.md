@@ -3,7 +3,13 @@ Open-source MCP server and browser extension for Firefox and LibreWolf. Give AI 
 
 [Инструкция на русском](README.ru.md) · [Security and privacy](SECURITY.md)
 
-Gecko MCP pairs one desktop browser window with a local stdio MCP client. The sidebar asks for approval before each tool call, including reads. This is an unsigned portable build. Use a separate browsing profile for testing.
+Gecko MCP pairs one desktop browser window with a local stdio MCP client. The sidebar asks for approval by default. Use a separate browsing profile for testing.
+
+**Sketchfab.** Press Alt+M to open Gecko MCP. In the Sketchfab · GLB section, optionally allow free GLB downloads for this MCP session. Sign in at Sketchfab and connect your MCP client. You may close the sidebar after pairing. No extra key is needed. The experimental `download_model` tool accepts a public Sketchfab model page URL and checks the GLB header and final file size (100 MiB limit). Disconnect clears the option.
+
+**Updates.** Once a signed `gecko-mcp.xpi` is available in GitHub Releases, install it once via the add-ons manager. With automatic extension updates enabled, the browser checks [the GitHub update feed](https://raw.githubusercontent.com/KosenkovPro/gecko-mcp/extension-updates/updates.json). Temporary ZIP installations and the separate local server still need manual updates.
+
+**Release maintainers.** Store Mozilla API credentials as Actions secrets `AMO_JWT_ISSUER` and `AMO_JWT_SECRET`. Run **Prepare signed extension update** on main for a new version. It submits the extension to Mozilla as unlisted and prepares a draft. If approval exceeds the timeout, download the signed XPI from the developer dashboard, run `node scripts/updates.js path/to/signed.xpi` and attach the resulting XPI and JSON manually. Publish a stable release after checking both assets. **Publish extension feed** verifies the release files and advances the extension-updates branch. Releases without an XPI leave the existing channel intact. The browser verifies the Mozilla signature at installation.
 
 ## Download and use
 
@@ -28,9 +34,11 @@ node server.js --pair
 
 The second command prints a private key, creating it on first use in `~/.gecko-mcp/pairing.key`. Keep it out of chat, Git, screenshots and client configuration. Run the command again to display the same key.
 
+The sidebar checks local servers on ports 8977 and 8978 without sending a key. It suggests the first server accepting a pairing request. A manual port overrides discovery. For separate browser sessions, set `GECKO_MCP_PROFILE` to `LibreWolf` or `Firefox` when pairing and running each server, with `GECKO_MCP_PORT` set to 8977 or 8978 respectively. Loading `pairing-LibreWolf.key` or `pairing-Firefox.key` checks only that profile's default port.
+
 1. Choose one MCP client below. Let the client start the server. No separate daemon is needed.
 2. In your browser open `about:debugging#/runtime/this-firefox`, click **Load Temporary Add-on**, and choose `extension/manifest.json`. [Temporary installations](https://extensionworkshop.com/documentation/develop/temporary-installation-in-firefox/) last until browser restart.
-3. Click the extension button or press **Alt+M**. Enter the key and click **Connect**. Leave the sidebar open.
+3. Click the extension button or press **Alt+M**. Enter the key and click **Connect**. The **ON** badge indicates a background connection. Open the sidebar with **Alt+M** when the badge shows **!**. A pending action expires after 120 seconds. Use **Disconnect** or close the paired browser window to end access. Chat link and manual modes still need the panel.
 4. Ask the agent to list your tabs, open https://example.org and read its heading. Review each request and choose **Allow once** or **Deny**. Select **Disconnect** when finished.
 
 ### [Codex](https://developers.openai.com/codex/mcp/)

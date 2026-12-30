@@ -1,0 +1,57 @@
+name: Prepare signed extension update
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: signed-gecko-extension
+  cancel-in-progress: false
+jobs:
+  sign:
+    if: github.ref == 'refs/heads/main' && github.repository == 'KosenkovPro/gecko-mcp'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - name: Validate source and update metadata
+        run: |
+          npm ci --ignore-scripts
+          npm test
+          npx --yes web-ext@10.10.0 lint --source-dir extension --self-hosted
+          echo "TAG=v$(node -p "require('./package.json').version")" >> "$GITHUB_ENV"
+      - name: Check signing credentials
+        env:
+          CONFIGURED: ${{ secrets.AMO_JWT_ISSUER != '' && secrets.AMO_JWT_SECRET != '' }}
+        run: test "$CONFIGURED" = true || { echo '::error::Configure AMO_JWT_ISSUER and AMO_JWT_SECRET first'; exit 1; }
+      - name: Locate or create a release draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --target "$GITHUB_SHA" --draft --title "Gecko MCP $TAG" --notes "Prepare release notes and portable archives before publishing."
+          fi
+          test "$(gh release view "$TAG" --json isDraft --jq .isDraft)" = true
+          test "$(gh release view "$TAG" --json assets --jq '[.assets[].name | select(.=="gecko-mcp.xpi" or .=="updates.json")] | length')" = 0
+      - name: Request Mozilla signing for self-distribution
+        env:
+          WEB_EXT_API_KEY: ${{ secrets.AMO_JWT_ISSUER }}
+          WEB_EXT_API_SECRET: ${{ secrets.AMO_JWT_SECRET }}
+        run: |
+          set -euo pipefail
+          test -n "$WEB_EXT_API_KEY" && test -n "$WEB_EXT_API_SECRET" || { echo "::error::Set AMO_JWT_ISSUER and AMO_JWT_SECRET"; exit 1; }
+          npx --offline web-ext@10.10.0 sign --channel unlisted --source-dir extension --artifacts-dir dist/signed --approval-timeout 1200000
+      - name: Generate the pinned update manifest
+        run: node scripts/updates.js dist/signed/*.xpi
+      - name: Attach both assets to the draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh release view "$TAG" --json isDraft --jq .isDraft)" = true
+          gh release upload "$TAG" "dist/$TAG/gecko-mcp.xpi" "dist/$TAG/updates.json"

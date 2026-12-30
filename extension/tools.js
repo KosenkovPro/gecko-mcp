@@ -88,6 +88,12 @@ const geckoTools = [
     element,
   ),
   tool(
+    "download_model",
+    "Save a free Sketchfab model as GLB in Downloads, using the paired browser login. Supply the public model page URL. Waits for file completion.",
+    { url: { ...url, pattern: "^https://sketchfab[.]com/3d-models/(?:[A-Za-z0-9_-]+-)?[a-f0-9]{32}/?$" } },
+    { format: choice("glb") },
+  ),
+  tool(
     "download",
     "Show Save As for an HTTP(S) resource on this tab's origin.",
     { tabId, url },

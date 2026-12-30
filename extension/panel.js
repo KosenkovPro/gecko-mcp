@@ -1,24 +1,60 @@
 const ui = (id) => document.getElementById(id);
+ui("version").textContent = "v" + browser.runtime.getManifest().version;
+if (navigator.language.startsWith("ru")) {
+  ui("modelLabel").textContent = "Скачивать бесплатные GLB без подтверждения в этом сеансе";
+  ui("modelHint").textContent = "Войдите на Sketchfab. Отдельный ключ не нужен. После подключения панель можно закрыть. Alt+M открывает её для подтверждений. Лимит на файл — 100 МиБ.";
+}
+ui("autoModels").checked = false;
 const statusText = (text) => (ui("status").textContent = text);
 let socket,
   paired = false,
   pending;
-const hex = (bytes) =>
-  Array.from(new Uint8Array(bytes), (b) =>
-    b.toString(16).padStart(2, "0"),
-  ).join("");
-const bytes = (value) =>
-  Uint8Array.from(value.match(/../g), (b) => parseInt(b, 16));
-const encode = (text) => new TextEncoder().encode(text);
+const channel = browser.runtime.connect({name:"gecko-panel"});
+const attached = new Promise(resolve=>window.addEventListener("DOMContentLoaded",resolve,{once:true})).then(()=>browser.windows.getCurrent()).then(win=>{
+  if(win.incognito)throw Error("Private window");
+  channel.postMessage({type:"attach",windowId:win.id});
+});
+channel.onMessage.addListener(state=>{
+  if(!state.active){
+    if(socket) disconnect(state.status);
+    if(!paired && !chatSession && state.elsewhere){
+      ui("connect").hidden=true;
+      statusText(state.status);
+    } else if(!paired && !chatSession)ui("connect").hidden=false;
+    return;
+  }
+  if(chatSession || (!socket && paired))return;
+  socket=channel;
+  paired=state.paired;
+  ui("chat").hidden=ui("manual").hidden=ui("connect").hidden=true;
+  ui("stop").hidden=false;
+  ui("prompt").hidden=!paired;
+  ui("port").value=state.port;
+  ui("autoModels").checked=state.autoModels;
+  statusText(state.status);
+  if(!state.review)clearReview();
+  else if(state.review.id!==pending?.id){
+    clearReview();
+    pending=state.review;
+    displayReview(pending);
+  }
+});
+channel.onDisconnect.addListener(()=>{if(socket)disconnect("Background disconnected. Reopen this panel.");});
+ui("autoModels").onchange=()=>{
+  if(socket && paired)channel.postMessage({type:"models",enabled:ui("autoModels").checked});
+};
 function clearReview() {
+  pending?.controller?.abort();
   pending = null;
   ui("review").hidden = true;
   ui("file").value = "";
   ui("details").textContent = ui("target").textContent = "";
 }
 function disconnect(reason) {
+  ui("modelOptions").hidden = false;
+  ui("autoModels").checked = false;
   endChat();
-  socket?.close();
+
   socket = null;
   paired = false;
   clearReview();
@@ -32,7 +68,68 @@ function disconnect(reason) {
   ui("stop").hidden = ui("prompt").hidden = true;
   statusText(reason);
 }
-ui("stop").onclick = () => disconnect("Disconnected");
+ui("stop").onclick = () => socket ? channel.postMessage({type:"stop"}) : disconnect("Disconnected");
+// A listening server can already be paired. Busy peers close before the
+// challenge. Never send a proof or a key during discovery.
+function availableBridge(port) {
+  return new Promise((resolve) => {
+    const probe = new WebSocket("ws://127.0.0.1:" + port + "/bridge");
+    const finish = (available) => {
+      clearTimeout(timer);
+      probe.onmessage = probe.onclose = probe.onerror = null;
+      probe.close();
+      resolve(available);
+    };
+    const timer = setTimeout(() => finish(false), 1200);
+    probe.onclose = probe.onerror = () => finish(false);
+    probe.onmessage = ({ data }) => {
+      try {
+        finish(/^[a-f0-9]{64}$/.test(JSON.parse(data).challenge));
+      } catch {
+        finish(false);
+      }
+    };
+  });
+}
+let portEdited = false, lookup = 0;
+ui("port").oninput = () => { portEdited = true; };
+async function suggestPort(preferred, check = availableBridge) {
+  const generation = ++lookup;
+  if (portEdited) return;
+  const ports = preferred ? [preferred] : [8977, 8978];
+  const available = await Promise.all(ports.map(check));
+  if (generation !== lookup || portEdited || ui("connect").hidden) return;
+  const found = ports.find((_, index) => available[index]);
+  ui("port").value = found || "";
+  if (!found)
+    statusText(preferred ? "Profile port " + preferred + " busy or offline. Check the server or enter a custom port." : "No available MCP server on 8977 or 8978. Start one or enter a custom port.");
+  else statusText("Available MCP server · " + found);
+}
+suggestPort();
+// Read the local pairing key only in the extension. Never send the file to a tab.
+ui("pairingFile").onchange = async (event) => {
+  const file = event.target.files[0];
+  event.target.value = "";
+  ui("key").value = "";
+  if (!file) return;
+  try {
+    const ports = new Map([
+      ["pairing.key", null],
+      ["pairing-Firefox.key", 8978],
+      ["pairing-LibreWolf.key", 8977],
+    ]);
+    if (!ports.has(file.name) || file.size > 66) throw Error();
+    const secret = (await file.text()).trim();
+    if (!/^[a-f0-9]{64}$/.test(secret)) throw Error();
+    if (ui("connect").hidden) return;
+    await suggestPort(ports.get(file.name));
+    if (ui("connect").hidden) return;
+    ui("key").value = secret;
+    if (ui("port").value) statusText("Local key loaded. Press Connect.");
+  } catch {
+    statusText("Select pairing.key, pairing-Firefox.key or pairing-LibreWolf.key.");
+  }
+};
 ui("connect").onsubmit = async (event) => {
   event.preventDefault();
   ui("chat").hidden = ui("manual").hidden = ui("connect").hidden = true;
@@ -43,65 +140,8 @@ ui("connect").onsubmit = async (event) => {
   if (!Number.isInteger(port) || port < 1024 || port > 65535)
     return disconnect("Invalid port");
   ui("key").value = "";
-  const ws = (socket = new WebSocket("ws://127.0.0.1:" + port + "/bridge"));
-  setTimeout(() => {
-    if (socket === ws && !paired) disconnect("Pairing timed out");
-  }, 8000);
-  const nonce = hex(crypto.getRandomValues(new Uint8Array(32)));
-  let challenge, key;
-  ws.onclose = () => {
-    if (ws === socket)
-      disconnect("Disconnected. Check the server, port and key.");
-  };
-  ws.onmessage = async (event) => {
-    if (ws !== socket) return;
-    try {
-      const msg = JSON.parse(event.data);
-      if (!challenge) {
-        if (!/^[a-f0-9]{64}$/.test(msg.challenge)) throw Error();
-        challenge = msg.challenge;
-        key = await crypto.subtle.importKey(
-          "raw",
-          bytes(secret),
-          { name: "HMAC", hash: "SHA-256" },
-          false,
-          ["sign", "verify"],
-        );
-        const proof = await crypto.subtle.sign(
-          "HMAC",
-          key,
-          encode("browser:" + challenge + nonce),
-        );
-        ws.send(JSON.stringify({ nonce, proof: hex(proof) }));
-      } else if (!paired) {
-        if (
-          !(await crypto.subtle.verify(
-            "HMAC",
-            key,
-            bytes(msg.proof),
-            encode("server:" + challenge + nonce),
-          ))
-        )
-          throw Error();
-        const win = await browser.windows.getCurrent();
-        if (ws !== socket || win.incognito) throw Error();
-        windowId = win.id;
-        paired = true;
-        browser.webRequest.onCompleted.addListener(record, {
-          urls: ["http://*/*", "https://*/*"],
-          windowId,
-        });
-        statusText("Connected · this window only");
-        ui("prompt").hidden = false;
-      } else if (msg.cancel) {
-        if (pending?.id === msg.cancel) clearReview();
-      } else {
-        await reviewCommand(msg);
-      }
-    } catch {
-      if (ws === socket) disconnect("Connection failed");
-    }
-  };
+  await attached;
+  channel.postMessage({type:"connect",port,secret,allowModels:ui("autoModels").checked});
 };
 function reply(msg, result, error) {
   if (!msg || pending !== msg) return;
@@ -116,19 +156,17 @@ function reply(msg, result, error) {
     if (chatSession) chatResult(msg, error, result);
     return;
   }
-  const data = JSON.stringify({ id: msg.id, result, error });
-  socket.send(
-    data.length > 10000000
-      ? JSON.stringify({ id: msg.id, error: "Result too large" })
-      : data,
-  );
+  channel.postMessage({type:"deny",id:msg.id});
   clearReview();
-  statusText(error || "Completed · " + msg.tool);
+  if(error)statusText(error);
 }
 ui("reject").onclick = () => reply(pending, null, "Denied by user");
 ui("allow").onclick = async () => {
   const msg = pending;
   if (!msg || !paired || ui("review").hidden) return;
+  await executeCommand(msg);
+};
+async function executeCommand(msg) {
   ui("review").hidden = true;
   try {
     let upload;
@@ -144,14 +182,16 @@ ui("allow").onclick = async () => {
       });
       upload = { name: file.name, type: file.type, data };
     }
-    if (pending === msg) reply(msg, await runTool(msg, upload));
+    if(pending!==msg)return;
+    if(socket)channel.postMessage({type:"allow",id:msg.id,upload});
+    else reply(msg, await runTool(msg, upload));
   } catch (e) {
     reply(msg, null, String(e));
   }
-};
+}
 ui("prompt").onsubmit = (event) => {
   event.preventDefault();
-  socket.send(JSON.stringify({ prompt: ui("task").value }));
+  channel.postMessage({type:"prompt",text:ui("task").value});
   ui("task").value = "";
   statusText("Queued · retrieve browser_task in your MCP client");
 };
@@ -164,6 +204,12 @@ async function reviewCommand(msg) {
     if (msg.args.url) msg.args.url = safeUrl(msg.args.url).href;
     if (msg.args.tabId) msg.expected = await target(msg.args.tabId);
     if (pending !== msg) return;
+    displayReview(msg);
+  } catch (e) {
+    reply(msg, null, String(e));
+  }
+}
+function displayReview(msg) {
     ui("name").textContent = msg.tool;
     ui("target").textContent = msg.expected || "This window";
     ui("details").textContent = JSON.stringify(msg.args, null, 2).replace(
@@ -172,9 +218,6 @@ async function reviewCommand(msg) {
     );
     ui("file").hidden = msg.tool !== "upload_file";
     ui("review").hidden = false;
-  } catch (e) {
-    reply(msg, null, String(e));
-  }
 }
 function resetOutput() {
   ui("output").hidden = ui("image").hidden = true;
@@ -183,6 +226,8 @@ function resetOutput() {
   ui("insert").hidden = true;
 }
 ui("manual").onclick = async () => {
+  ui("modelOptions").hidden = true;
+  ui("key").value = "";
   ui("chat").hidden = true;
   ui("manualSteps").hidden = false;
   ui("manual").hidden = ui("connect").hidden = true;

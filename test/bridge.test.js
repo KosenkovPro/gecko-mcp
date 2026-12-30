@@ -35,6 +35,8 @@ test("MCP schema rejects code, extra arguments, invalid tabs and unsafe schemes"
     const { tools } = await rpc("tools/list");
     assert.equal(new Set(tools.map((t) => t.name)).size, tools.length);
     for (const [name, args] of [
+      ["download_model", {url:"https://example.org/3d-models/"+"a".repeat(32)}],
+      ["download_model", {url:"https://sketchfab.com/3d-models/"+"a".repeat(32),filename:"../file"}],
       ["evaluate", {}],
       ["tabs_list", { unexpected: true }],
       ["click", { tabId: -1 }],
