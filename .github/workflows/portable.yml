@@ -6,7 +6,9 @@ on:
         description: Numeric GitHub release ID (draft or published)
         required: true
 permissions:
-  contents: read
+  # The release API requires push access to read private draft assets.
+  # Only the download step receives GH_TOKEN. Checkout never persists it.
+  contents: write
 jobs:
   verify:
     strategy:

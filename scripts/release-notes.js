@@ -6,8 +6,8 @@ const rows=[
  ["Ubuntu","Intel / AMD x64","linux-x64","./Start.sh"],
  ["Ubuntu","ARM64","linux-arm64","./Start.sh"],
  ["Arch Linux","Intel / AMD x64","linux-x64","./Start.sh"],
- ["macOS","Intel","macos-x64","Start.command"],
- ["macOS","Apple Silicon (M1, M2, M3, M4, M5…)","macos-arm64","Start.command"],
+ ["macOS 13.5+","Intel","macos-x64","Start.command"],
+ ["macOS 13.5+","Apple Silicon (M1, M2, M3, M4, M5…)","macos-arm64","Start.command"],
 ];
 console.log(`## Download / Скачать
 
