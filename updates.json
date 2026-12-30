@@ -1,1 +1,18 @@
-{"addons":{"gecko-mcp@kosenkov.pro":{"updates":[]}}}
+{
+  "addons": {
+    "gecko-mcp@kosenkov.pro": {
+      "updates": [
+        {
+          "version": "0.3.2",
+          "update_link": "https://github.com/KosenkovPro/gecko-mcp/releases/download/v0.3.2/gecko-mcp.xpi",
+          "update_hash": "sha256:907abb4bdc1d136b1e4b2d35806fa010291eb00cf1a6119ef93371e454963eaa",
+          "applications": {
+            "gecko": {
+              "strict_min_version": "142.0"
+            }
+          }
+        }
+      ]
+    }
+  }
+}
