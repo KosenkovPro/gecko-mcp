@@ -10,10 +10,14 @@ module.exports = async function withClient(test) {
   const port = temp.address().port;
   temp.close();
   const key = randomBytes(32).toString("hex");
-  const child = spawn(process.execPath, ["server.js"], {
-    windowsHide: true,
-    env: { ...process.env, GECKO_MCP_KEY: key, GECKO_MCP_PORT: String(port) },
-  });
+  const child = spawn(
+    process.env.PACKAGED_NODE || process.execPath,
+    [process.env.PACKAGED_SERVER || "server.js"],
+    {
+      windowsHide: true,
+      env: { ...process.env, GECKO_MCP_KEY: key, GECKO_MCP_PORT: String(port) },
+    },
+  );
   try {
     const [ready] = await once(child.stderr, "data", {
       signal: AbortSignal.timeout(6000),

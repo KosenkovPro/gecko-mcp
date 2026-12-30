@@ -23,6 +23,10 @@ function disconnect(reason) {
   clearReview();
   requests.clear();
   browser.webRequest.onCompleted.removeListener(record);
+  ui("manual").hidden = false;
+  ui("exchange").hidden = true;
+  ui("command").value = "";
+  resetOutput();
   ui("connect").hidden = false;
   ui("stop").hidden = ui("prompt").hidden = true;
   statusText(reason);
@@ -30,7 +34,7 @@ function disconnect(reason) {
 ui("stop").onclick = () => disconnect("Disconnected");
 ui("connect").onsubmit = async (event) => {
   event.preventDefault();
-  ui("connect").hidden = true;
+  ui("manual").hidden = ui("connect").hidden = true;
   ui("stop").hidden = false;
   statusText("Connecting…");
   const secret = ui("key").value;
@@ -91,22 +95,7 @@ ui("connect").onsubmit = async (event) => {
       } else if (msg.cancel) {
         if (pending?.id === msg.cancel) clearReview();
       } else {
-        pending = msg;
-        try {
-          if (msg.args.url) msg.args.url = safeUrl(msg.args.url).href;
-          if (msg.args.tabId) msg.expected = await target(msg.args.tabId);
-          if (pending !== msg) return;
-          ui("name").textContent = msg.tool;
-          ui("target").textContent = msg.expected || "This window";
-          ui("details").textContent = JSON.stringify(msg.args, null, 2).replace(
-            /[\u202a-\u202e\u2066-\u2069]/g,
-            "�",
-          );
-          ui("file").hidden = msg.tool !== "upload_file";
-          ui("review").hidden = false;
-        } catch (e) {
-          reply(msg, null, String(e));
-        }
+        await reviewCommand(msg);
       }
     } catch {
       if (ws === socket) disconnect("Connection failed");
@@ -115,6 +104,16 @@ ui("connect").onsubmit = async (event) => {
 };
 function reply(msg, result, error) {
   if (!msg || pending !== msg) return;
+  if (!socket) {
+    clearReview();
+    ui("output").hidden = false;
+    if (!error && msg.tool === "screenshot") {
+      ui("image").src = "data:image/png;base64," + result;
+      ui("image").hidden = false;
+    } else ui("result").value = error || JSON.stringify(result, null, 2);
+    statusText(error || "Completed · " + msg.tool);
+    return;
+  }
   const data = JSON.stringify({ id: msg.id, result, error });
   socket.send(
     data.length > 10000000
@@ -154,3 +153,61 @@ ui("prompt").onsubmit = (event) => {
   ui("task").value = "";
   statusText("Queued · retrieve browser_task in your MCP client");
 };
+
+async function reviewCommand(msg) {
+  if (pending) throw Error("Review the current command first");
+  validateCommand(msg);
+  pending = msg;
+  try {
+    if (msg.args.url) msg.args.url = safeUrl(msg.args.url).href;
+    if (msg.args.tabId) msg.expected = await target(msg.args.tabId);
+    if (pending !== msg) return;
+    ui("name").textContent = msg.tool;
+    ui("target").textContent = msg.expected || "This window";
+    ui("details").textContent = JSON.stringify(msg.args, null, 2).replace(
+      /[\u202a-\u202e\u2066-\u2069]/g,
+      "�",
+    );
+    ui("file").hidden = msg.tool !== "upload_file";
+    ui("review").hidden = false;
+  } catch (e) {
+    reply(msg, null, String(e));
+  }
+}
+function resetOutput() {
+  ui("output").hidden = ui("image").hidden = true;
+  ui("image").removeAttribute("src");
+  ui("result").value = "";
+}
+ui("manual").onclick = async () => {
+  ui("manual").hidden = ui("connect").hidden = true;
+  try {
+    const win = await browser.windows.getCurrent();
+    if (win.incognito) throw Error("Private window");
+    windowId = win.id;
+    paired = true;
+    browser.webRequest.onCompleted.addListener(record, {
+      urls: ["http://*/*", "https://*/*"],
+      windowId,
+    });
+    ui("instructions").value = chatInstructions();
+    ui("stop").hidden = ui("exchange").hidden = false;
+    statusText("Manual · no connection to chat");
+  } catch (e) {
+    disconnect(String(e));
+  }
+};
+ui("import").onsubmit = async (event) => {
+  event.preventDefault();
+  if (!paired || socket || pending) return;
+  resetOutput();
+  try {
+    const cmd = parseCommand(ui("command").value);
+    ui("command").value = "";
+    await reviewCommand(cmd);
+  } catch (e) {
+    statusText(String(e));
+  }
+};
+for (const id of ["instructions", "result"])
+  ui(id).onclick = () => ui(id).select();

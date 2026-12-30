@@ -2,6 +2,12 @@
 
 Gecko MCP connects a trusted local MCP client to a browser profile. A page may contain misleading instructions. Treat page text, DOM labels, screenshots and console logs as untrusted data. Review the destination, selector and arguments before approving a call. A page can change after review. One click may submit a form, trigger a download or send a message.
 
+## ChatGPT modes
+
+Manual mode runs locally. It accepts a single validated command per review. Page data can contain private information or prompt injection. Select only the data you intend to share. Disconnect to clear the result.
+
+Tunnel mode connects an OpenAI-hosted endpoint to the local stdio server. Use a private, single-user tunnel. The local server cannot distinguish users of a shared tunnel. Never publish your browser connection to an organization. Tool responses are transmitted through OpenAI. The launcher passes the runtime key to the tunnel client through its process environment. Never supply an admin key. Use a separate profile, keep the launcher private and stop the process after use.
+
 ## Boundaries
 
 - The Node process listens only on 127.0.0.1. The default port is 8977. The WebSocket handshake checks Host and extension Origin. Both sides prove knowledge of a 256-bit pairing key with HMAC-SHA256 and fresh nonces. The local WebSocket is unencrypted. This assumes a trusted machine and OS account. A process with access to the key or browser profile is outside the threat model.

@@ -3,9 +3,17 @@ Open-source MCP server and browser extension for Firefox and LibreWolf. Give AI 
 
 [Инструкция на русском](README.ru.md) · [Security and privacy](SECURITY.md)
 
-Gecko MCP pairs one desktop browser window with a local stdio MCP client. The sidebar asks for approval before each tool call, including reads. This is a development build. Use a separate browsing profile for testing.
+Gecko MCP pairs one desktop browser window with a local stdio MCP client. The sidebar asks for approval before each tool call, including reads. This is an unsigned portable build. Use a separate browsing profile for testing.
 
-## Quick start
+## Download and use
+
+Choose your operating system in [Releases](https://github.com/KosenkovPro/gecko-mcp/releases/latest). Extract once and open [START-HERE.txt](START-HERE.txt). The portable archives include Node and the official OpenAI tunnel client. No npm installation is needed for them.
+
+**Any chat plan, including ChatGPT Pro.** Choose **ChatGPT manual mode** in the sidebar. Copy its instructions into your chat, paste one JSON command back and approve or reject the action. Inspect the response before sharing it. This mode works without an API account or background service. It does not automatically exchange messages with ChatGPT.
+
+**Direct ChatGPT access.** In the launcher choose option 3. You need [Secure MCP Tunnel](https://developers.openai.com/api/docs/guides/secure-mcp-tunnels), a private tunnel associated with your ChatGPT workspace, a runtime API key with tunnel access, and permission to add a custom MCP server. Keep the launcher open, pair the sidebar, then select **Plugins → Add custom MCP server → Tunnel** and install the plugin privately. Never grant a team access to a personal browser session. Subscription names alone do not guarantee access. Stop other Gecko MCP clients before switching.
+
+## Quick start from source
 
 Use Node.js 22.15+ and desktop Firefox or LibreWolf 142+. From the repository root run
 
@@ -38,7 +46,7 @@ tool_timeout_sec = 150
 claude mcp add --transport stdio gecko -- node "/absolute/path/to/gecko-mcp/server.js"
 ```
 
-The browser's WebSocket port is private to this extension. It is not a remote MCP endpoint. [ChatGPT web](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt) needs a separate remote MCP transport, which this build does not provide. Never forward port 8977.
+The browser's WebSocket port is private to this extension. It is not a remote MCP endpoint. The [ChatGPT integration](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt) connects to stdio through the tunnel client. Never forward port 8977.
 
 ## Tools
 
@@ -53,6 +61,8 @@ The browser's WebSocket port is private to this extension. It is not a remote MC
 The sidebar can queue text for the MCP prompt `browser_task`. A client must retrieve it explicitly. There is no built-in LLM, voice recorder or arbitrary JavaScript tool. Keyboard events are synthetic. Sites may ignore them. The DOM snapshot approximates accessible names and roles. It does not expose the native accessibility tree. Browser chrome, private windows, OS dialogs, native JavaScript prompts, protected pages, cross-frame selectors and closed shadow roots are outside the scope of this build.
 
 ## Development
+
+Run `npm run package` to build the portable archives. The build downloads SHA-256 pinned binaries from Node.js and OpenAI using curl and extracts the Unix runtimes with tar. Run `node launcher.js --check` inside a portable bundle to validate offline tunnel profile creation.
 
 - `npm test` exercises the server over stdio and WebSocket.
 - `npm run test:browser` runs a local HTML fixture in a temporary headless profile. Set `BROWSER_BIN` to an absolute executable path to choose the browser. The default is Firefox on Windows. The test injects automatic approval into a temporary copy of the panel opened as a tab. Manual toolbar and OS interactions require separate checks.

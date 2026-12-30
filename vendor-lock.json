@@ -1,0 +1,77 @@
+[
+  {
+    "url": "https://nodejs.org/dist/v24.24.0/node-v24.24.0-win-x64.zip",
+    "sha": "97cde0e6f2bfc44422cdb37ea507ca06f257b8bd70852ee532d44684e46561fc",
+    "file": "node-v24.24.0-win-x64.zip"
+  },
+  {
+    "url": "https://github.com/openai/tunnel-client/releases/download/v0.0.23/tunnel-client-v0.0.23-windows-amd64-licenses.txt",
+    "sha": "31ee210aadb46dda61ecb4357cb0e74ee0b57c9975a8734bd0f0b946130cdfd6",
+    "file": "tunnel-client-v0.0.23-windows-amd64-licenses.txt"
+  },
+  {
+    "url": "https://github.com/openai/tunnel-client/releases/download/v0.0.23/tunnel-client-v0.0.23-windows-amd64.zip",
+    "sha": "9a6916c05318ec1eca4caeb2b1706e6f888560476633784aa93b887519bc5e36",
+    "file": "tunnel-client-v0.0.23-windows-amd64.zip"
+  },
+  {
+    "url": "https://nodejs.org/dist/v24.24.0/node-v24.24.0-linux-x64.tar.gz",
+    "sha": "dde10a3a9dc4b3a942ecd0aef322dd9ed3ad869eebe7988cfba8101efd6ea937",
+    "file": "node-v24.24.0-linux-x64.tar.gz"
+  },
+  {
+    "url": "https://github.com/openai/tunnel-client/releases/download/v0.0.23/tunnel-client-v0.0.23-linux-amd64-licenses.txt",
+    "sha": "5ac2c4358c4c7c24a86e7867b941f94fbe02925af27f50bf83320f2535a3a042",
+    "file": "tunnel-client-v0.0.23-linux-amd64-licenses.txt"
+  },
+  {
+    "url": "https://github.com/openai/tunnel-client/releases/download/v0.0.23/tunnel-client-v0.0.23-linux-amd64.zip",
+    "sha": "efec9415c4a565f569d93cb535782428bf53d0ec9566afbb80a352e8525c192f",
+    "file": "tunnel-client-v0.0.23-linux-amd64.zip"
+  },
+  {
+    "url": "https://nodejs.org/dist/v24.24.0/node-v24.24.0-darwin-x64.tar.gz",
+    "sha": "584e8ea7a28ae61bd74d550c23883026b6febf7c0def35588a0ff62128875272",
+    "file": "node-v24.24.0-darwin-x64.tar.gz"
+  },
+  {
+    "url": "https://github.com/openai/tunnel-client/releases/download/v0.0.23/tunnel-client-v0.0.23-darwin-amd64-licenses.txt",
+    "sha": "92a63adb0e50399eb5f4604cb7d3139adde545c25b7acd9eca78fef0b7ecf678",
+    "file": "tunnel-client-v0.0.23-darwin-amd64-licenses.txt"
+  },
+  {
+    "url": "https://github.com/openai/tunnel-client/releases/download/v0.0.23/tunnel-client-v0.0.23-darwin-amd64.zip",
+    "sha": "26de56db159b428c583e29ddeaf5fdce29847c42bf9cd3b2e05c33ff9fdf11ee",
+    "file": "tunnel-client-v0.0.23-darwin-amd64.zip"
+  },
+  {
+    "url": "https://nodejs.org/dist/v24.24.0/node-v24.24.0-darwin-arm64.tar.gz",
+    "sha": "a729e07b7a04780eaf657544ab0a6d6c25a64a06f835cbc4caf50d9fe4126e14",
+    "file": "node-v24.24.0-darwin-arm64.tar.gz"
+  },
+  {
+    "url": "https://github.com/openai/tunnel-client/releases/download/v0.0.23/tunnel-client-v0.0.23-darwin-arm64-licenses.txt",
+    "sha": "c24f32f330d15d0c06afbbbfa232ee092e95e0031c31c9b8b5699f08eca7125b",
+    "file": "tunnel-client-v0.0.23-darwin-arm64-licenses.txt"
+  },
+  {
+    "url": "https://github.com/openai/tunnel-client/releases/download/v0.0.23/tunnel-client-v0.0.23-darwin-arm64.zip",
+    "sha": "945de1baef2786169f61ea487e6ba5d97ceaa675fa4d4be6f96908eba70232e7",
+    "file": "tunnel-client-v0.0.23-darwin-arm64.zip"
+  },
+  {
+    "url": "https://nodejs.org/dist/v24.24.0/node-v24.24.0-linux-arm64.tar.gz",
+    "sha": "b6f6681e3560e4d61ffbcd6686e25640624276f4b6b28015647bbeee0fb9a5a8",
+    "file": "node-v24.24.0-linux-arm64.tar.gz"
+  },
+  {
+    "url": "https://github.com/openai/tunnel-client/releases/download/v0.0.23/tunnel-client-v0.0.23-linux-arm64-licenses.txt",
+    "sha": "1ce4e8c899c7fcc330f95a59936b2fbcf0b8f3a0dc880e1485fe20eec82fe00b",
+    "file": "tunnel-client-v0.0.23-linux-arm64-licenses.txt"
+  },
+  {
+    "url": "https://github.com/openai/tunnel-client/releases/download/v0.0.23/tunnel-client-v0.0.23-linux-arm64.zip",
+    "sha": "eb2613d8d6dbcfdb6ed1babf9e7cedb031a4294e9ebddeead74b59621a06787a",
+    "file": "tunnel-client-v0.0.23-linux-arm64.zip"
+  }
+]

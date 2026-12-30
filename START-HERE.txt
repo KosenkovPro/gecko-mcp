@@ -1,0 +1,44 @@
+GECKO MCP 0.2 | Firefox & LibreWolf 142+ | English / Русский
+
+1. Extract the entire package. Open Firefox or LibreWolf in a normal window.
+2. Enter about:debugging#/runtime/this-firefox in the address bar.
+3. Choose Load Temporary Add-on and select gecko-mcp.zip inside this folder.
+   Don't unpack that inner ZIP. Repeat after a browser restart.
+4. Press Alt+M or click the Gecko MCP toolbar icon.
+
+ChatGPT on ANY plan, including Pro
+Choose ChatGPT manual mode. Expand Step 1, copy the instructions to your
+chat and paste the resulting JSON into Step 2. Review the action, target
+and arguments. Allow once or deny. Inspect the result before sharing it.
+This mode runs entirely in the extension. No launcher or API key needed.
+
+For Codex, Claude Code or ChatGPT with Secure MCP Tunnel access
+Windows 10/11 x64    Double-click Start.cmd
+Ubuntu / Arch        Open a terminal in this folder and run ./Start.sh
+macOS                Open Start.command in Terminal
+If executable bits were lost on Linux/macOS, extract again with unzip.
+The launcher is unsigned. Only run software from a source you trust.
+Choose 2 for local MCP or 3 for Secure MCP Tunnel. Use only a private
+tunnel and your own runtime API key. A ChatGPT subscription alone does
+not supply tunnel credentials. Keep this terminal open for tunnel mode.
+Don't give the pairing key or OpenAI key to a chat. See SECURITY.md.
+
+РУССКИЙ
+
+1. Распакуйте внешний архив. В обычном окне Firefox или LibreWolf откройте
+   about:debugging#/runtime/this-firefox
+2. Нажмите «Загрузить временное дополнение» и выберите gecko-mcp.zip
+   из этой папки. Внутренний архив распаковывать не нужно.
+3. Нажмите Alt+M. После перезапуска браузера загрузите дополнение снова.
+
+Для любого тарифа ChatGPT, включая Pro, нажмите ChatGPT manual mode.
+Скопируйте инструкцию из шага 1 в чат. Вставьте JSON из ответа в поле
+шага 2, проверьте параметры и подтвердите или отклоните действие.
+Передавайте в чат только проверенный результат. Запускать программы
+и вводить ключи для этого режима не нужно.
+
+Для автоматического подключения откройте Start.cmd в Windows,
+./Start.sh в терминале Linux или Start.command в macOS. Выберите
+2 для локального MCP или 3 для ChatGPT с доступом к Secure MCP Tunnel.
+Потребуются отдельный туннель и ключ OpenAI. Не передавайте ключи в чат.
+Подробности в README.ru.md. Пакеты не подписаны издателем.

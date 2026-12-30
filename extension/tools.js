@@ -22,7 +22,7 @@ function tool(name, description, properties = {}, optional = {}) {
     },
   };
 }
-module.exports = [
+const geckoTools = [
   tool("tabs_list", "List HTTP(S) tabs in the paired window."),
   tool("tabs_create", "Open a web page in the paired window.", { url }),
   tool("tabs_activate", "Activate a tab.", tab),
@@ -103,3 +103,5 @@ module.exports = [
     tab,
   ),
 ];
+
+if (typeof module !== "undefined") module.exports = geckoTools;

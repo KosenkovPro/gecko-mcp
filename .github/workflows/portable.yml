@@ -1,0 +1,59 @@
+name: Check portable release
+on:
+  workflow_dispatch:
+    inputs:
+      release_id:
+        description: Numeric GitHub release ID (draft or published)
+        required: true
+permissions:
+  contents: read
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-24.04, target: linux-x64 }
+          - { os: ubuntu-24.04-arm, target: linux-arm64 }
+          - { os: macos-15-intel, target: macos-x64 }
+          - { os: macos-15, target: macos-arm64 }
+          - { os: windows-2022, target: windows-x64 }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Fetch and verify the release asset
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_ID: ${{ inputs.release_id }}
+          TARGET: ${{ matrix.target }}
+        run: |
+          set -eu
+          [[ "$RELEASE_ID" =~ ^[0-9]+$ ]]
+          file="gecko-mcp-$(node -p "require('./package.json').version")-$TARGET.zip"
+          gh api "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID" > release.json
+          asset=$(jq -er --arg name "$file" '.assets[] | select(.name==$name) | .id' release.json)
+          gh api "repos/$GITHUB_REPOSITORY/releases/assets/$asset" -H "Accept: application/octet-stream" > bundle.zip
+          node -e "const fs=require('fs');const a=require('./release.json').assets.find(x=>x.id===Number(process.argv[1]));require('assert').equal(a.digest,'sha256:'+require('crypto').createHash('sha256').update(fs.readFileSync('bundle.zip')).digest('hex'))" "$asset"
+          unzip -q bundle.zip
+      - name: Check packaged Node, tunnel profile, stdio and WebSocket
+        shell: bash
+        run: |
+          set -eu
+          npm ci --ignore-scripts
+          exe=node
+          if [[ "$RUNNER_OS" == Windows ]]; then exe=node.exe; fi
+          export PACKAGED_NODE="Gecko-MCP/$exe"
+          export PACKAGED_SERVER=Gecko-MCP/server.js
+          "$PACKAGED_NODE" Gecko-MCP/launcher.js --check
+          "$PACKAGED_NODE" --test test/*.test.js
+      - name: Smoke test in Arch Linux
+        if: matrix.target == 'linux-x64'
+        shell: bash
+        run: |
+          docker run --rm --network none -v "$PWD:/app:ro" -w /app \
+            -e PACKAGED_NODE=Gecko-MCP/node -e PACKAGED_SERVER=Gecko-MCP/server.js \
+            archlinux:base bash -ec 'Gecko-MCP/node Gecko-MCP/launcher.js --check && Gecko-MCP/node --test test/*.test.js'

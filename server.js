@@ -1,9 +1,11 @@
 #!/usr/bin/env node
 // Adapted from KosenkovPro/librewolf-source mcp-server/server.js (MPL-2.0).
 "use strict";
+// The tunnel runtime key belongs to the parent process only.
+delete process.env.CONTROL_PLANE_API_KEY;
 const readline = require("node:readline");
 const { bridge, getKey } = require("./bridge");
-const TOOLS = require("./tools");
+const TOOLS = require("./extension/tools");
 const ajv = new (require("ajv"))({ ownProperties: true });
 const validators = new Map(
   TOOLS.map((t) => [t.name, ajv.compile(t.inputSchema)]),
@@ -65,7 +67,7 @@ async function handleRequest(message) {
       sendResult(id, {
         protocolVersion: version,
         capabilities: { tools: {}, prompts: {} },
-        serverInfo: { name: "gecko-mcp", version: "0.1.0" },
+        serverInfo: { name: "gecko-mcp", version: "0.2.0" },
       });
       return;
     }

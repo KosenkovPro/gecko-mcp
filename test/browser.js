@@ -19,13 +19,38 @@ withClient(async ({ key, port, call }) => {
   await once(site, "listening");
   const url = "http://localhost:" + site.address().port + "/";
   // A temporary test-only panel drives the real approval controls. Never ship this harness.
-  const files = require("../build")();
+  const files = process.env.PACKAGED_SERVER
+    ? require("fflate").unzipSync(
+        require("node:fs").readFileSync(
+          require("node:path").join(
+            require("node:path").dirname(process.env.PACKAGED_SERVER),
+            "gecko-mcp.zip",
+          ),
+        ),
+      )
+    : require("../build")();
+  files["panel.js"] = Buffer.from(files["panel.js"]);
   files["background.js"] = Buffer.from(
     'browser.tabs.create({url:browser.runtime.getURL("panel.html")});',
   );
   files["panel.js"] = Buffer.from(
     files["panel.js"] +
       `
+    (async()=>{
+    ui("manual").click();
+    for(let i=0;i<50&&!paired;i++) await new Promise(resolve=>setTimeout(resolve,20));
+    if(!paired||socket) throw Error("Manual startup failed");
+    ui("command").value='{"tool":"evaluate","args":{}}';
+    ui("import").requestSubmit();
+    if(pending||!ui("review").hidden) throw Error("Invalid command accepted");
+    ui("command").value='{"tool":"tabs_list","args":{}}';
+    ui("import").requestSubmit();
+    if(ui("review").hidden||!ui("output").hidden)throw Error("Manual review failed");
+    ui("allow").click();
+    for(let i=0;i<50&&ui("output").hidden;i++) await new Promise(resolve=>setTimeout(resolve,20));
+    if(!Array.isArray(JSON.parse(ui("result").value))) throw Error("Missing manual response");
+    ui("stop").click();
+    if(ui("result").value||paired) throw Error("Manual shutdown failed");
     ui("key").value="${key}";
     ui("port").value="${port}";
     ui("connect").requestSubmit();
@@ -38,6 +63,7 @@ withClient(async ({ key, port, call }) => {
       }
       ui(pending.tool==="history"&&pending.args.action==="back"?"reject":"allow").click();
     }).observe(ui("review"),{attributes:true,attributeFilter:["hidden"]});
+    })().catch(e=>statusText(e.message));
   `,
   );
   try {
@@ -67,6 +93,7 @@ withClient(async ({ key, port, call }) => {
           throw Error("Pairing failed");
         }
       }
+      console.log("ok manual mode and pairing");
       const { id: tabId } = await run("tabs_create", { url });
       const t = { tabId };
       for (let i = 0; i < 60; i++) {

@@ -6,7 +6,22 @@
   <body>
     <header><img src="icon.svg" width="30" alt="" /> Gecko MCP</header>
     <p id="status" role="status">Disconnected</p>
+    <button id="manual">ChatGPT · manual mode</button>
+    <div id="exchange" hidden>
+      <p>Works with any chat plan. No key required. Nothing is sent to chat automatically.</p>
+      <details><summary>1. Give this prompt to your chat</summary>
+      <textarea id="instructions" rows="4" readonly></textarea></details>
+      <form id="import">
+        <label>2. Paste one JSON command<textarea id="command" rows="4" maxlength="40000" required></textarea></label>
+        <button id="preview">Review command</button>
+      </form>
+      <div id="output" hidden>
+        <label>3. Inspect and share only what you choose<textarea id="result" rows="6" readonly></textarea></label>
+        <img id="image" alt="Screenshot" hidden width="100%">
+      </div>
+    </div>
     <form id="connect">
+      <h2>MCP connection</h2>
       <label
         >Local port<input
           id="port"
@@ -52,6 +67,8 @@
     </form>
     <script src="page.js"></script>
     <script src="actions.js"></script>
+    <script src="tools.js"></script>
+    <script src="commands.js"></script>
     <script src="panel.js"></script>
   </body>
 </html>
