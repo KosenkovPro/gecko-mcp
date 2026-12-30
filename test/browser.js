@@ -115,11 +115,11 @@ withClient(async ({ key, port, call }) => {
     : require("../build")();
   // Only in this disposable test package, route the model page to the fixture.
   const origin = new URL(url).origin;
-  files["models.js"] = Buffer.from(String(files["models.js"])
+  files["models.js"] = Buffer.from(Buffer.from(files["models.js"]).toString("utf8")
     .replace('"https://sketchfab.com"', JSON.stringify(origin))
     .replace('"https://sketchfab.com/*"', '"http://localhost/*"')
     .replace("const {url} = message.args;", 'const url = message.args.url.replace("https://sketchfab.com", modelOrigin);'));
-  files["manifest.json"] = Buffer.from(String(files["manifest.json"])
+  files["manifest.json"] = Buffer.from(Buffer.from(files["manifest.json"]).toString("utf8")
     .replace("connect-src ", "connect-src " + origin + " "));
   files["panel.js"] = Buffer.from(files["panel.js"]);
   files["background.js"] = Buffer.from(
