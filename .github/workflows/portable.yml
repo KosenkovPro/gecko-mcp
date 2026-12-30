@@ -23,7 +23,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
       - name: Fetch and verify the release asset
@@ -40,7 +40,11 @@ jobs:
           asset=$(jq -er --arg name "$file" '.assets[] | select(.name==$name) | .id' release.json)
           gh api "repos/$GITHUB_REPOSITORY/releases/assets/$asset" -H "Accept: application/octet-stream" > bundle.zip
           node -e "const fs=require('fs');const a=require('./release.json').assets.find(x=>x.id===Number(process.argv[1]));require('assert').equal(a.digest,'sha256:'+require('crypto').createHash('sha256').update(fs.readFileSync('bundle.zip')).digest('hex'))" "$asset"
-          unzip -q bundle.zip
+          if [[ "$RUNNER_OS" == Windows ]]; then
+            tar -xf bundle.zip
+          else
+            unzip -q bundle.zip
+          fi
       - name: Check packaged Node, tunnel profile, stdio and WebSocket
         shell: bash
         run: |
