@@ -5,116 +5,28 @@
   <link rel="stylesheet" href="panel.css" />
   <body>
     <header><img src="icon.svg" width="30" alt="" /> Gecko MCP <small id="version"></small></header>
-    <div id="extensionUpdates">
-      <small id="updateMessage" role="status"></small>
-      <button id="updateAction" type="button" disabled>Check</button>
+    <label class="locale"><span data-t="language"></span><select id="language" dir="auto"></select></label>
+    <div id="connectionBox">
+      <strong id="status" role="status"></strong>
+      <small id="connectedHint" data-t="close" hidden></small>
+      <form id="connect">
+        <div id="profiles">
+          <button type="button" id="nativeFox">Firefox</button>
+          <button type="button" id="nativeWolf">LibreWolf</button>
+        </div>
+        <small id="tip" data-t="hint"></small>
+        <button id="refresh" type="button" data-t="retry" hidden></button>
+        <a id="guide" data-t="help" href="https://github.com/KosenkovPro/gecko-mcp#download-and-use" target="_blank" rel="noopener noreferrer"></a>
+      </form>
+      <button id="stop" data-t="stop" hidden></button>
     </div>
-    <p id="status" role="status">Disconnected</p>
-    <section id="modelOptions">
-      <strong>Sketchfab · GLB</strong>
-      <label><input id="autoModels" type="checkbox" autocomplete="off" />
-        <span id="modelLabel">Allow free GLB downloads without asking this session</span>
-      </label>
-      <small id="modelHint">Sign in on Sketchfab. No extra key. After connecting, close this panel if you like. Press Alt+M for approvals. Up to 100 MiB per file.</small>
-    </section>
-    <button id="chat">Link current ChatGPT conversation</button>
-    <div id="chatControls" hidden>
-      <button id="setupChat">Insert instructions in ChatGPT</button>
-      <p>
-        Send the draft, then click a Gecko MCP link in the answer. Each command
-        requires your approval.
-      </p>
-      <div id="drop">Or drag a command link or JSON here</div>
-      <p>
-        Successful actions may insert a short status in the draft. Page data
-        requires a separate click. You send each message.
-      </p>
-    </div>
-    <button id="manual">ChatGPT · manual mode</button>
-    <div id="exchange" hidden>
-      <div id="manualSteps">
-        <p>
-          Works with any chat plan. No key required. Nothing is sent to chat
-          automatically.
-        </p>
-        <details>
-          <summary>1. Give this prompt to your chat</summary>
-          <textarea id="instructions" rows="4" readonly></textarea>
-        </details>
-        <form id="import">
-          <label
-            >2. Paste one JSON command<textarea
-              id="command"
-              rows="4"
-              maxlength="40000"
-              required
-            ></textarea>
-          </label>
-          <button id="preview">Review command</button>
-        </form>
-      </div>
-      <div id="output" hidden>
-        <label
-          ><span id="share">Inspect and share only what you choose</span
-          ><textarea id="result" rows="6" readonly></textarea>
-        </label>
-        <button id="insert" hidden>Insert reviewed result in ChatGPT</button>
-        <img id="image" alt="Screenshot" hidden width="100%" />
-      </div>
-    </div>
-    <form id="connect">
-      <h2>MCP connection</h2>
-      <p>Quick connect · gecko-mcp-native</p>
-      <button type="button" id="nativeFox">Firefox · 8978</button>
-      <button type="button" id="nativeWolf">LibreWolf · 8977</button>
-      <p>Or connect manually</p>
-      <label
-        >Local port<input
-          id="port"
-          type="number"
-          min="1024"
-          max="65535"
-          placeholder="Auto · 8977 / 8978"
-          autocomplete="off"
-          required
-      /></label>
-      <label
-        >Pairing key<input
-          id="key"
-          type="password"
-          autocomplete="off"
-          required
-          maxlength="64"
-          pattern="[a-f0-9]{64}"
-      /></label>
-      <p>
-        Run <code>node server.js --pair</code> locally. Keep the key private.
-      </p>
-      <label>Or load your local pairing key (.key)
-        <input type="file" id="pairingFile" accept=".key" />
-      </label>
-      <button>Connect</button>
-    </form>
-    <button id="stop" hidden>Disconnect</button>
-    <section id="downloads" hidden>
-      <strong id="dlTitle">Downloads · HTTPS</strong>
-      <p id="dlHint">PNG, JPEG, WebP and GLB up to 100 MiB, without cookies or redirects. Other files require review.</p>
-      <label><input id="allSites" type="checkbox" autocomplete="off" />
-        <span id="dlAll">Allow these formats on all sites this session</span>
-      </label>
-      <p id="sites" style="overflow-wrap:anywhere"></p>
-      <button id="resetSites">Clear site permissions</button>
-    </section>
     <section id="review" hidden>
-      <h2>Review one action</h2>
+      <h2 data-t="review"></h2>
       <strong id="name"></strong>
       <p id="target" dir="ltr"></p>
       <pre id="details" dir="ltr"></pre>
       <input id="file" type="file" hidden />
-      <p>
-        Check the destination and arguments. An MCP connection returns results
-        to its client. Chat mode only prepares drafts.
-      </p>
+      <p data-t="reviewHint"></p>
       <div id="grant" hidden>
         <strong id="origin" style="overflow-wrap:anywhere"></strong>
         <p id="dlScope">Allow these formats from this site</p>
@@ -124,17 +36,73 @@
       <button id="reject">Deny</button>
       <button id="allow">Allow once</button>
     </section>
-    <form id="prompt" hidden>
-      <label
-        >Browser task<textarea id="task" maxlength="8000" required></textarea>
+    <section id="modelOptions">
+      <strong>Sketchfab · GLB</strong>
+      <label><input id="autoModels" type="checkbox" autocomplete="off" />
+        <span id="modelLabel">Allow free GLB downloads without asking this session</span>
       </label>
-      <button>Queue MCP prompt</button>
-    </form>
+      <small id="modelHint">Sign in on Sketchfab. No extra key. After connecting, close this panel if you like. Press Alt+M for approvals. Up to 100 MiB per file.</small>
+    </section>
+    <details id="moreDownloads" hidden><summary data-t="downloads"></summary>
+    <section id="downloads" hidden>
+      <strong id="dlTitle">Downloads · HTTPS</strong>
+      <p id="dlHint">PNG, JPEG, WebP and GLB up to 100 MiB, without cookies or redirects. Other files require review.</p>
+      <label><input id="allSites" type="checkbox" autocomplete="off" />
+        <span id="dlAll">Allow these formats on all sites this session</span>
+      </label>
+      <p id="sites" style="overflow-wrap:anywhere"></p>
+      <button id="resetSites">Clear site permissions</button>
+    </section>
+    </details>
+    <details id="tasks" hidden><summary data-t="task"></summary>
+      <form id="prompt" hidden>
+        <label><span data-t="task"></span><textarea id="task" maxlength="8000" required></textarea></label>
+        <button data-t="queue"></button>
+      </form>
+    </details>
+    <details id="advanced">
+      <summary data-t="advanced"></summary>
+      <label><span data-t="port"></span><input id="port" form="connect" type="number" min="1024" max="65535" autocomplete="off" required /></label>
+      <label><span data-t="key"></span><input form="connect" id="key" type="password" autocomplete="off" maxlength="64" required pattern="[a-f0-9]{64}" /></label>
+      <code dir="ltr">node server.js --pair</code>
+      <label>.key<input type="file" id="pairingFile" accept=".key" /></label>
+      <button form="connect" data-t="connect"></button>
+    </details>
+    <details id="chatModes">
+      <summary>ChatGPT</summary>
+      <button id="chat" data-t="chat"></button>
+      <div id="chatControls" hidden>
+        <button id="setupChat" data-t="insert"></button>
+        <p data-t="draft"></p>
+        <div id="drop">Gecko MCP · JSON</div>
+      </div>
+      <button id="manual" data-t="manual"></button>
+      <div id="exchange" hidden>
+        <div id="manualSteps">
+          <details><summary data-t="prompt"></summary><textarea id="instructions" rows="4" readonly></textarea></details>
+          <form id="import">
+            <label>JSON<textarea id="command" rows="4" maxlength="40000" required></textarea></label>
+            <button id="preview" data-t="review"></button>
+          </form>
+        </div>
+        <div id="output" hidden>
+          <label><span id="share" data-t="draft"></span><textarea id="result" rows="6" readonly></textarea></label>
+          <button id="insert" data-t="insert" hidden></button>
+          <img id="image" alt="Screenshot" hidden width="100%" />
+        </div>
+      </div>
+    </details>
+    <div id="extensionUpdates">
+      <small id="updateMessage" role="status"></small>
+      <button id="updateAction" type="button" disabled>Check</button>
+    </div>
     <script src="page.js"></script>
     <script src="models.js"></script>
     <script src="actions.js"></script>
     <script src="tools.js"></script>
     <script src="commands.js"></script>
+    <script src="languages.js"></script>
+    <script src="locale.js"></script>
     <script src="panel.js"></script>
     <script src="updates.js"></script>
     <script src="chat.js"></script>

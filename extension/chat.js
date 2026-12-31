@@ -147,7 +147,7 @@ function endChat() {
   ui("chat").hidden = false;
   ui("chatControls").hidden = ui("insert").hidden = true;
   ui("result").readOnly = true;
-  ui("share").textContent = "Inspect and share only what you choose";
+  ui("share").textContent = tr("draft");
 }
 function writeChat(text) {
   if (!chatSession?.ready || pending || chatSession.writing || !text.trim())
@@ -257,7 +257,7 @@ ui("chat").onclick = async () => {
         ui("manualSteps").hidden = true;
         ui("result").readOnly = false;
         ui("share").textContent =
-          "Review and redact before inserting into ChatGPT";
+          tr("draft");
         statusText("Linked to this conversation");
       } else if (message.link) fromChat(message.link);
       else {

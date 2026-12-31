@@ -44,7 +44,8 @@ function save(file,content,mode){
   finally { fs.rmSync(tmp,{force:true}); }
 }
 
-function answer({port,challenge}) {
+function answer({port,challenge,operation}) {
+  if(operation==="language")return {language:require("./bridge").systemLanguage()};
   if (![8977,8978].includes(port) || typeof challenge !== "string" ||
       !/^[0-9a-f]{64}$/.test(challenge)) throw Error("Invalid request");
   delete process.env.GECKO_MCP_KEY;

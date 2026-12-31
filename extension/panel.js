@@ -1,21 +1,5 @@
-const ui = (id) => document.getElementById(id);
 ui("version").textContent = "v" + browser.runtime.getManifest().version;
-if (navigator.language.startsWith("ru")) {
-  ui("modelLabel").textContent = "Скачивать бесплатные GLB без подтверждения в этом сеансе";
-  ui("modelHint").textContent = "Войдите на Sketchfab. Отдельный ключ не нужен. После подключения панель можно закрыть. Alt+M открывает её для подтверждений. Лимит на файл — 100 МиБ.";
-}
-const russian=navigator.language.startsWith("ru");
-if(russian){
-  ui("dlTitle").textContent="Загрузки · HTTPS";
-  ui("dlHint").textContent="PNG, JPEG, WebP и GLB до 100 МиБ без cookies и перенаправлений. Для остальных файлов нужно подтверждение.";
-  ui("dlAll").textContent="Разрешить эти форматы со всех сайтов на время подключения";
-  ui("resetSites").textContent="Сбросить разрешения для сайтов";
-  ui("dlScope").textContent="Разрешить эти форматы с этого сайта";
-  ui("sessionSite").textContent="На время подключения";
-  ui("trustSite").textContent="Запомнить сайт";
-}
-ui("autoModels").checked = false;
-const statusText = (text) => (ui("status").textContent = text);
+ui("autoModels").checked=false;
 let socket,
   paired = false,
   pending;
@@ -25,14 +9,17 @@ const attached = new Promise(resolve=>window.addEventListener("DOMContentLoaded"
   channel.postMessage({type:"attach",windowId:win.id});
 });
 channel.onMessage.addListener(state=>{
-  ui("downloads").hidden=!state.downloads;
+  detectLocale(state.systemLanguage);
+  ui("connectionBox").classList.toggle("online",!!state.paired);
+  ui("connectedHint").hidden=!state.paired;
+  ui("connectionBox").dataset.port=state.paired ? String(state.port) : "";
+  ui("moreDownloads").hidden=ui("downloads").hidden=!state.downloads;
+  ui("tasks").hidden=!state.paired;
+  ui("chatModes").hidden=state.active;
+  siteState=state.downloads;
   if(state.downloads){
-    const {allSites,session,trusted}=state.downloads;
-    ui("allSites").checked=allSites;
-    ui("sites").textContent=[
-      session.length && (russian?"Временно · ":"Session · ")+session.join(", "),
-      trusted.length && (russian?"Сохранено · ":"Saved · ")+trusted.join(", ")
-    ].filter(Boolean).join(" / ");
+    ui("allSites").checked=state.downloads.allSites;
+    renderSites();
   }
   if(!state.active){
     if(socket) disconnect(state.status);
@@ -88,12 +75,14 @@ function disconnect(reason) {
   requests.clear();
   browser.webRequest.onCompleted.removeListener(record);
   ui("manual").hidden = false;
+  ui("chatModes").hidden=false;
   ui("exchange").hidden = true;
   ui("command").value = "";
   resetOutput();
   ui("connect").hidden = false;
   ui("stop").hidden = ui("prompt").hidden = true;
   statusText(reason);
+  if(reason==="Disconnected")suggestPort();
 }
 ui("stop").onclick = () => socket ? channel.postMessage({type:"stop"}) : disconnect("Disconnected");
 // A listening server can already be paired. Busy peers close before the
@@ -111,7 +100,10 @@ function availableBridge(port) {
     probe.onclose = probe.onerror = () => finish(false);
     probe.onmessage = ({ data }) => {
       try {
-        finish(/^[a-f0-9]{64}$/.test(JSON.parse(data).challenge));
+        const msg=JSON.parse(data);
+        const valid=/^[a-f0-9]{64}$/.test(msg.challenge);
+        if(valid)detectLocale(msg.language);
+        finish(valid);
       } catch {
         finish(false);
       }
@@ -127,11 +119,17 @@ async function suggestPort(preferred, check = availableBridge) {
   const available = await Promise.all(ports.map(check));
   if (generation !== lookup || portEdited || ui("connect").hidden) return;
   const found = ports.find((_, index) => available[index]);
+  if(!preferred){
+    for(const [id,port] of [["nativeFox",8978],["nativeWolf",8977]]){
+      ui(id).hidden=!available[ports.indexOf(port)];
+    }
+    ui("tip").hidden=!found;
+    ui("profiles").hidden=!found;
+  }
   ui("port").value = found || "";
-  if (!found)
-    statusText(preferred ? "Profile port " + preferred + " busy or offline. Check the server or enter a custom port." : "No available MCP server on 8977 or 8978. Start one or enter a custom port.");
-  else statusText("Available MCP server · " + found);
+  statusText(found?"Ready":"Offline");
 }
+ui("refresh").onclick=()=>{portEdited=false;statusText("Checking");suggestPort();};
 suggestPort();
 // Read the local pairing key only in the extension. Never send the file to a tab.
 ui("pairingFile").onchange = async (event) => {
@@ -159,7 +157,15 @@ ui("pairingFile").onchange = async (event) => {
 };
 let nativeGranted=false;
 const nativePermission={permissions:["nativeMessaging"]};
-browser.permissions.contains(nativePermission).then(granted=>{nativeGranted=granted;});
+browser.permissions.contains(nativePermission).then(async granted=>{
+  nativeGranted=granted;
+  if(granted && localeChoice==="auto"){
+    try {
+      const result=await browser.runtime.sendNativeMessage("pro.kosenkov.gecko_mcp",{operation:"language"});
+      detectLocale(result?.language);
+    } catch { /* Older helpers rely on the server language hint. */ }
+  }
+});
 browser.permissions.onRemoved.addListener(({permissions})=>{
   if(permissions?.includes("nativeMessaging"))nativeGranted=false;
 });
@@ -258,7 +264,7 @@ async function reviewCommand(msg) {
 }
 function displayReview(msg) {
     ui("name").textContent = msg.tool;
-    ui("target").textContent = msg.expected || "This window";
+    ui("target").textContent = msg.expected || tr("window");
     ui("details").textContent = JSON.stringify(msg.args, null, 2).replace(
       /[\u202a-\u202e\u2066-\u2069]/g,
       "�",

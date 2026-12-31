@@ -12,7 +12,7 @@ test("native pairing creates and reuses separate local keys and returns only pro
   const challenge=crypto.randomBytes(32).toString("hex");
   const runner = process.platform==="win32" ? require("../native-windows")(home,path.resolve("gecko-mcp-native.js")) : null;
   function run(port, native=false) {
-    const data=Buffer.from(JSON.stringify({port,challenge}));
+    const data=Buffer.from(JSON.stringify(port==="language"?{operation:"language"}:{port,challenge}));
     const h=Buffer.alloc(4);
     h["writeUInt32"+os.endianness()](data.length);
     return spawnSync(native ? runner : process.execPath,native ? [] : ["gecko-mcp-native.js","--host"],{
@@ -21,6 +21,10 @@ test("native pairing creates and reuses separate local keys and returns only pro
     });
   }
   assert.equal(run(8980).status,1);
+  const locale=run("language",!!runner);
+  assert.equal(locale.status,0);
+  assert.deepEqual(JSON.parse(locale.stdout.subarray(4)),{language:require("../bridge").systemLanguage()});
+  assert(!fs.existsSync(path.join(home,".gecko-mcp")));
   const keys=[];
   for(const [port,name] of [[8977,"pairing.key"],[8978,"pairing-Firefox.key"]]){
     const first=run(port);

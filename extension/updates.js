@@ -63,45 +63,44 @@
   }
   const text=document.getElementById("updateMessage");
   const button=document.getElementById("updateAction");
-  const ru=browser.i18n.getUILanguage().startsWith("ru");
-  const t=(en,rus)=>ru?rus:en;
   const installed=browser.runtime.getManifest().version;
-  const checkLabel=t("Check","Проверить");
-  const updateLabel=t("Update","Обновить");
-  function display(message,label,action) {
-    text.textContent=message;
-    button.textContent=label || checkLabel;
+  let redraw;
+  document.addEventListener("localechange",()=>redraw?.());
+  function display(message,label,action,suffix="") {
+    redraw=()=>{
+      text.textContent=tr(message)+suffix;
+      button.textContent=tr(label || "check");
+    };
+    redraw();
     button.disabled=!action;
     button.onclick=action ? event=>{ if(event.isTrusted && !button.disabled)action(); } : null;
   }
   async function check() {
-    display(t("Checking for updates…","Проверяем обновления…"));
+    display("checking");
     try {
       const data=await bytes(feed,32768);
       const next=select(JSON.parse(new TextDecoder().decode(data)),installed);
-      if(!next)return display(t("Up to date","Версия актуальна"),checkLabel,check);
+      if(!next)return display("current","check",check);
       const info=await browser.runtime.getBrowserInfo();
       if(parseInt(info.version,10)<parseInt(next.minimum,10))
-        return display(t("Update your browser first","Сначала обновите браузер"),checkLabel,check);
-      display(t("Available","Доступна версия")+" v"+next.version,updateLabel,()=>update(next));
+        return display("upgrade","check",check);
+      display("available","update",()=>update(next)," v"+next.version);
     } catch {
-      display(t("Could not check GitHub","Не удалось проверить GitHub"),t("Retry","Повторить"),check);
+      display("updateError","retry",check);
     }
   }
   async function update(next) {
-    display(t("Preparing update…","Готовим обновление…"),updateLabel);
+    display("checking","update");
     try {
       const data=await bytes(next.url,4*1024*1024,true);
       await verify(data,next.hash);
       const file=await saveVerified(new Blob([data],{type:"application/octet-stream"}),
         "gecko-mcp-"+next.version+".xpi","xpi",AbortSignal.timeout(30000));
       const show=()=>browser.downloads.show(file.downloadId).catch(()=>{});
-      display(t("Drag "+file.filename+" from Downloads into this browser and confirm.",
-        "Перетащите "+file.filename+" из загрузок в окно этого браузера и подтвердите установку."),
-        t("Show file","Показать файл"),show);
+      display("drag","show",show," "+file.filename);
       await show();
     } catch {
-      display(t("Could not download or verify XPI","Не удалось скачать или проверить XPI"),t("Retry","Повторить"),check);
+      display("updateError","retry",check);
     }
   }
   check();

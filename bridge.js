@@ -8,6 +8,12 @@ const {
 const { readFileSync, writeFileSync, mkdirSync } = require("node:fs");
 const path = require("node:path");
 const dir = path.join(require("node:os").homedir(), ".gecko-mcp");
+function systemLanguage(){
+  try {
+    const tag=new Intl.Locale(Intl.DateTimeFormat().resolvedOptions().locale);
+    return tag.language==="zh" ? "zh-"+tag.maximize().script : tag.language;
+  } catch {return "en";}
+}
 function pairingPath() {
   const profile = process.env.GECKO_MCP_PROFILE;
   if (profile && !["Firefox", "LibreWolf"].includes(profile))
@@ -85,7 +91,8 @@ function bridge(key, port, onPrompt, onListening) {
         finish("Browser disconnected");
       }
     });
-    socket.send(JSON.stringify({ challenge }));
+    // Send only a language hint, without the region.
+    socket.send(JSON.stringify({ challenge, language:systemLanguage() }));
     socket.on("message", (raw) => {
       try {
         const msg = JSON.parse(raw);
@@ -140,4 +147,4 @@ function bridge(key, port, onPrompt, onListening) {
     },
   };
 }
-module.exports = { getKey, bridge };
+module.exports = { getKey, bridge, systemLanguage };

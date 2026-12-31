@@ -120,3 +120,30 @@ h2 {
   opacity: .65;
   cursor: wait;
 }
+
+[hidden],body:has(#connect[hidden]) #advanced {display:none!important}
+body {margin:14px}
+.locale,#profiles {display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.locale {margin-block:14px;justify-content:space-between}
+#language {font:inherit;max-width:100%;min-width:0;padding:5px;border:1px solid #8794ab80;border-radius:6px}
+#connectionBox,#review {border:1px solid #8794ab75;padding:12px;border-radius:12px}
+#connectionBox.online {background:#19856512;border-color:#198565}
+#status {display:block;background:none;padding:0;margin:0}
+#profiles {margin-block:10px}
+#profiles button {flex:1 1 100%;text-align:start}
+#profiles button.preferred {order:-1;box-shadow:inset 0 0 0 2px #6dd6b6}
+#profiles button.preferred::before {content:"★  "}
+button {max-width:100%;overflow-wrap:anywhere}
+button:hover {filter:brightness(1.13)}
+#connectedHint,#tip {display:block;margin-block:8px}
+#connect #refresh {background:transparent;color:inherit;padding:5px 9px;margin-inline-end:8px}
+#guide {font-size:13px;color:LinkText}
+#review {border-color:#d59739}
+details {border-top:1px solid #8794ab55;padding-block:9px}
+summary {cursor:pointer;font-weight:600}
+details[open] summary {margin-bottom:10px}
+#extensionUpdates {padding-top:10px;border-top:1px solid #8794ab55}
+#allSites {width:auto}
+#downloads,#prompt {margin:0;padding:0;border:none}
+
+#command,#instructions,#key,#port {direction:ltr}

@@ -13,6 +13,10 @@ Gecko MCP pairs one desktop browser window with a local stdio MCP client. The si
 
 ## Download and use
 
+Choose **Language** at the top of the sidebar. System mode uses the OS locale reported by the v0.3.6 local server or an already authorized native helper. Unknown or unsupported locales fall back to English. A manual selection persists in the browser profile. Command names and diagnostic messages may remain in English.
+
+Start your configured MCP client, open **Alt+M** and select your browser. If no server appears, choose **Retry**. A star marks the last successful profile. The panel can close after connection. Reopen it for approvals. Manual pairing and ChatGPT are separate expandable sections.
+
 Choose your operating system in [Releases](https://github.com/KosenkovPro/gecko-mcp/releases/latest). Extract once and open [START-HERE.txt](START-HERE.txt). The portable archives include Node and the official OpenAI tunnel client. No npm installation is needed for them.
 
 **ChatGPT links (experimental, no tunnel).** Open an existing conversation at chatgpt.com and press Alt+M. Choose **Link current ChatGPT conversation → Insert instructions in ChatGPT**. Review and send the draft. Click a suggested Gecko MCP link or drag its URL into the sidebar. Inspect the actual tool, tab and arguments before allowing it. Short acknowledgements can fill an empty draft. For page data, redact the result and choose **Insert reviewed result in ChatGPT**. You send each message. Screenshots remain local in this mode. Changing conversations disconnects the session.

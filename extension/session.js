@@ -1,5 +1,6 @@
 // The sidebar only displays state and sends decisions. Closing it is not a disconnect.
 let socket, pending, paired = false, autoModels = false, waiting = false;
+let systemLanguage;
 let status = "Disconnected", portNumber;
 const panels = new Map();
 const hex = (bytes) =>
@@ -14,6 +15,7 @@ function render(panel) {
   const id = panels.get(panel);
   const own = !!socket && windowId === id;
   panel.postMessage({
+    systemLanguage: own && paired ? systemLanguage : undefined,
     active: own, elsewhere: !!socket && !own,
     paired: own && paired, autoModels: own && autoModels,
     downloads: own && paired ? {allSites,session:[...sessionSites],trusted:[...trustedSites]} : null,
@@ -76,6 +78,7 @@ function connect(port,secret,id,allowModels) {
       if (!challenge) {
         if (!/^[a-f0-9]{64}$/.test(msg.challenge)) throw Error();
         challenge = msg.challenge;
+        systemLanguage=typeof msg.language==="string" ? msg.language.slice(0,20) : undefined;
         if (secret === null) {
           let result;
           try {
@@ -120,6 +123,7 @@ function connect(port,secret,id,allowModels) {
         if (ws !== socket || win.incognito) throw Error();
         windowId = win.id;
         paired = true;
+        if([8977,8978].includes(port))browser.storage.local.set({lastProfile:port}).catch(()=>{});
         browser.webRequest.onCompleted.addListener(record, {
           urls: ["http://*/*", "https://*/*"],
           windowId,
