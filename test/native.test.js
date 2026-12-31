@@ -10,11 +10,13 @@ test("native pairing creates and reuses separate local keys and returns only pro
   const home=fs.mkdtempSync(path.join(os.tmpdir(),"gecko-native-"));
   t.after(()=>fs.rmSync(home,{recursive:true,force:true}));
   const challenge=crypto.randomBytes(32).toString("hex");
-  function run(port) {
+  const runner = process.platform==="win32" ? require("../native-windows")(home,path.resolve("gecko-mcp-native.js")) : null;
+  function run(port, native=false) {
     const data=Buffer.from(JSON.stringify({port,challenge}));
     const h=Buffer.alloc(4);
     h["writeUInt32"+os.endianness()](data.length);
-    return spawnSync(process.execPath,["gecko-mcp-native.js","--host"],{
+    return spawnSync(native ? runner : process.execPath,native ? [] : ["gecko-mcp-native.js","--host"],{
+      windowsHide:true,timeout:6000,
       input:Buffer.concat([h,data]),env:{...process.env,HOME:home,USERPROFILE:home}
     });
   }
@@ -26,7 +28,7 @@ test("native pairing creates and reuses separate local keys and returns only pro
     const file=path.join(home,".gecko-mcp",name);
     const key=fs.readFileSync(file,"utf8");
     keys.push(key);
-    const second=run(port);
+    const second=run(port,!!runner);
     assert.equal(second.status,0);
     assert(fs.readFileSync(file,"utf8")===key);
     assert(!first.stdout.equals(second.stdout));

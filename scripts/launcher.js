@@ -5,7 +5,6 @@ const os = require("node:os");
 const { spawnSync } = require("node:child_process");
 const readline = require("node:readline/promises");
 const { Writable } = require("node:stream");
-const { getKey } = require("./bridge");
 const win = process.platform === "win32";
 process.chdir(__dirname);
 const tunnel = path.join(
@@ -84,11 +83,7 @@ async function main() {
     );
     const mode = (await rl.question("Choose 1, 2 or 3: ")).trim();
     if (!["1", "2", "3"].includes(mode)) throw Error("Unknown choice");
-    console.log(
-      "Open about:debugging#/runtime/this-firefox > Load Temporary Add-on\nChoose " +
-        path.join(__dirname, "gecko-mcp.zip") +
-        "\nOpen Gecko MCP with Alt+M.",
-    );
+    console.log("Install the signed gecko-mcp.xpi from GitHub Releases and press Alt+M.");
     if (mode === "1") {
       console.log(
         "Open an existing chat. Click Link current ChatGPT conversation, then Insert instructions. Send the draft and click a suggested link to review.",
@@ -96,10 +91,12 @@ async function main() {
       await rl.question("Press Enter to exit. ");
       return;
     }
-    console.log(
-      "Private pairing key for the extension ONLY. Do not send it to chat.\n" +
-        getKey(true),
-    );
+    console.log("The server registers the helper automatically. Allow Native Messaging on first use.");
+    const firefox = (await rl.question("Choose Firefox (F) or LibreWolf (L) [L] ")).trim().toUpperCase();
+    if (!["","F","L"].includes(firefox)) throw Error("Unknown browser");
+    const env = { GECKO_MCP_PORT: firefox==="F" ? "8978" : "8977" };
+    console.log("In Gecko MCP choose " + (firefox==="F" ? "Firefox" : "LibreWolf") + " on port " + env.GECKO_MCP_PORT);
+    Object.assign(process.env,env);
     if (mode === "2") {
       console.log(
         "Configure your stdio MCP client with:\n" +
@@ -107,6 +104,7 @@ async function main() {
             {
               command: process.execPath,
               args: [path.join(__dirname, "server.js")],
+              env,
             },
             null,
             2,

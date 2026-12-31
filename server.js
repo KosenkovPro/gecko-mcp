@@ -24,12 +24,20 @@ try {
   console.error("Set up Gecko MCP first with node server.js --pair");
   process.exit(1);
 }
+const port = Number(process.env.GECKO_MCP_PORT || 8977);
 const connection = bridge(
   key,
-  Number(process.env.GECKO_MCP_PORT || 8977),
+  port,
   (text) => {
     if (taskQueue.length >= 10) taskQueue.shift();
     taskQueue.push(text);
+  },
+  () => {
+    // A competing process that failed to bind must not replace the registered host.
+    if (process.env.GECKO_MCP_KEY || ![8977,8978].includes(port) ||
+        process.env.GECKO_MCP_NATIVE === "0") return;
+    try { require("./gecko-mcp-native").install(); }
+    catch(e) { console.error("Native quick connect setup failed:",e.code || e.name); }
   },
 );
 const PROTOCOL_VERSIONS = [

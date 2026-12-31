@@ -4,6 +4,20 @@ const launch = require("./launch");
 const {setTimeout: delay} = require("node:timers/promises");
 const files = require("../build")();
 const wolf = /librewolf/i.test(process.env.BROWSER_BIN || "");
+// An isolated bridge lets this test run without disconnecting a paired browser.
+let testBridge;
+if(process.env.TEST_BRIDGE_PORT){
+  const port=Number(process.env.TEST_BRIDGE_PORT);
+  if(!Number.isInteger(port)||port<1024||port>65535)throw Error("Invalid test port");
+  delete process.env.GECKO_MCP_KEY;
+  delete process.env.GECKO_MCP_PROFILE;
+  if(!wolf)process.env.GECKO_MCP_PROFILE="Firefox";
+  const {bridge,getKey}=require("../bridge");
+  testBridge=bridge(getKey(true),port,()=>{});
+  files["session.js"]=Buffer.from(String(files["session.js"]).replace(
+    '"ws://127.0.0.1:" + port + "/bridge"', JSON.stringify("ws://127.0.0.1:"+port+"/bridge")
+  ));
+}
 const manifest = JSON.parse(files["manifest.json"]);
 manifest.permissions.push(...manifest.optional_permissions);
 delete manifest.optional_permissions;
@@ -28,4 +42,4 @@ launch(files,async send=>{
     }
   }
   throw Error("Quick connect failed: "+status);
-});
+}).finally(()=>testBridge?.close());

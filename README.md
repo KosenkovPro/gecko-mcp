@@ -29,16 +29,13 @@ Use Node.js 22.15+ and desktop Firefox or LibreWolf 142+. From the repository ro
 
 ```sh
 npm ci
-node server.js --pair
 ```
 
-The second command prints a private key, creating it on first use in `~/.gecko-mcp/pairing.key`. Keep it out of chat, Git, screenshots and client configuration. Run the command again to display the same key.
-
-The sidebar checks local servers on ports 8977 and 8978 without sending a key. It suggests the first server accepting a pairing request. A manual port overrides discovery. For separate browser sessions, set `GECKO_MCP_PROFILE` to `LibreWolf` or `Firefox` when pairing and running each server, with `GECKO_MCP_PORT` set to 8977 or 8978 respectively. Loading `pairing-LibreWolf.key` or `pairing-Firefox.key` checks only that profile's default port.
+Use separate server entries for each browser. The default port is 8977 for LibreWolf. Set GECKO_MCP_PORT=8978 for Firefox. The server creates missing keys locally. For manual pairing only, use node server.js --pair with the matching environment. Keep keys out of chat and Git.
 
 1. Choose one MCP client below. Let the client start the server. No separate daemon is needed.
 2. In your browser open `about:debugging#/runtime/this-firefox`, click **Load Temporary Add-on**, and choose `extension/manifest.json`. [Temporary installations](https://extensionworkshop.com/documentation/develop/temporary-installation-in-firefox/) last until browser restart.
-3. Click the extension button or press **Alt+M**. Enter the key and click **Connect**. The **ON** badge indicates a background connection. Open the sidebar with **Alt+M** when the badge shows **!**. A pending action expires after 120 seconds. Use **Disconnect** or close the paired browser window to end access. Chat link and manual modes still need the panel.
+3. Click the extension button or press **Alt+M**. Choose **Firefox** or **LibreWolf** and approve Native Messaging on first use. The **ON** badge indicates a background connection. Open the sidebar with **Alt+M** when the badge shows **!**. A pending action expires after 120 seconds. Use **Disconnect** or close the paired browser window to end access. Chat link and manual modes still need the panel.
 4. Ask the agent to list your tabs, open https://example.org and read its heading. Review each request and choose **Allow once** or **Deny**. Select **Disconnect** when finished.
 
 ### [Codex](https://developers.openai.com/codex/mcp/)
@@ -86,6 +83,6 @@ Adapted from [KosenkovPro/librewolf-source at 2ec29b4](https://github.com/Kosenk
 
 ## Quick connect and download permissions
 
-Run `node gecko-mcp-native.js --install` once from a stable checkout after npm ci. Portable packages include Node. Use .\node.exe on Windows or ./node on Linux and macOS. Register again after moving the folder. Start the local MCP client, then choose Firefox (8978) or LibreWolf (8977) in Alt+M and approve Native Messaging on first use. Manual pairing remains available.
+The local server registers the helper for your account on startup at ports 8977 and 8978. Use a permanent folder. Restart the server after moving it. Set GECKO_MCP_NATIVE=0 to skip registration. Start the local MCP client, then choose Firefox (8978) or LibreWolf (8977) in Alt+M and approve Native Messaging on first use. Manual pairing remains available.
 
 Direct downloads require review by default. From a review, grant the exact HTTPS origin access for this connection or save it locally. The Downloads section also offers all sites for this connection and a reset button. Automatic downloads accept only PNG, JPEG, WebP and GLB up to 100 MiB without cookies or redirects. Other files use manual approval and Save As. Sketchfab has a separate session option.

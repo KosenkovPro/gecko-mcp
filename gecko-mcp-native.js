@@ -13,24 +13,35 @@ const reg = "HKCU\\Software\\Mozilla\\NativeMessagingHosts\\" + name;
 
 function install() {
   const folder = win ? dir : path.join(homedir(),
-    process.platform === "darwin" ? "Library/Application Support/Mozilla" : ".mozilla",
-    "native-messaging-hosts");
+    process.platform === "darwin" ? "Library/Application Support/Mozilla/NativeMessagingHosts" : ".mozilla/native-messaging-hosts");
   fs.mkdirSync(dir, {recursive:true, mode:0o700});
   fs.mkdirSync(folder, {recursive:true, mode:0o700});
   const manifest = path.join(folder, name + ".json");
-  const runner = path.join(dir, win ? "gecko-mcp-native.bat" : "gecko-mcp-native");
-  const quote = value => "'" + value.replaceAll("'", "'\\''") + "'";
-  const batch = value => '"' + value.replaceAll("%","%%") + '"';
-  const launch = win
-    ? "@echo off\r\nsetlocal DisableDelayedExpansion\r\n"+batch(process.execPath)+" "+batch(__filename)+" --host\r\n"
-    : "#!/bin/sh\nexec "+quote(process.execPath)+" "+quote(__filename)+" --host\n";
-  fs.writeFileSync(runner, launch, {mode:0o700});
-  fs.writeFileSync(manifest, JSON.stringify({
+  const runner = win ? require("./native-windows")(dir,__filename) : path.join(dir,"gecko-mcp-native");
+  if(!win){
+    const quote = value => "'" + value.replaceAll("'", "'\\''") + "'";
+    save(runner,"#!/bin/sh\nexec "+quote(process.execPath)+" "+quote(__filename)+" --host\n",0o700);
+  }
+  save(manifest, JSON.stringify({
     name, description:"Gecko MCP local pairing", path:runner, type:"stdio",
     allowed_extensions:[extension]
-  }, null, 2), {mode:0o600});
-  if(win) execFileSync("reg.exe",["add",reg,"/ve","/t","REG_SZ","/d",manifest,"/f"]);
-  console.log("Registered " + manifest);
+  }, null, 2),0o600);
+  if(win){
+    const exe=path.join(process.env.SystemRoot,"System32","reg.exe");
+    let existing="";
+    try { existing=execFileSync(exe,["query",reg,"/ve"],{windowsHide:true,stdio:"pipe"}).toString(); } catch {}
+    if(!existing.trimEnd().endsWith(manifest))
+      execFileSync(exe,["add",reg,"/ve","/t","REG_SZ","/d",manifest,"/f"],{windowsHide:true});
+  }
+  return manifest;
+}
+
+function save(file,content,mode){
+  if(fs.existsSync(file) && fs.readFileSync(file,"utf8")===content)return;
+  const tmp=file+"."+randomBytes(12).toString("hex")+".tmp";
+  fs.writeFileSync(tmp,content,{mode,flag:"wx"});
+  try { fs.renameSync(tmp,file); }
+  finally { fs.rmSync(tmp,{force:true}); }
 }
 
 function answer({port,challenge}) {
@@ -60,6 +71,9 @@ async function host() {
     return;
   }
 }
-if(process.argv[2]==="--install")install();
-else if(process.argv[2]==="--host")host().catch(()=>{process.exitCode=1;});
-else process.exitCode=1;
+module.exports = {install};
+if(require.main===module){
+  if(process.argv[2]==="--install")console.log("Registered "+install());
+  else if(process.argv[2]==="--host")host().catch(()=>{process.exitCode=1;});
+  else process.exitCode=1;
+}

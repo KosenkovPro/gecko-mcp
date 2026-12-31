@@ -51,6 +51,7 @@ function build(target) {
     "server.js",
     "bridge.js",
     "gecko-mcp-native.js",
+    "native-windows.js",
     "extension/tools.js",
     "LICENSE",
     "README.md",

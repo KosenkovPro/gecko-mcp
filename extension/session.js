@@ -81,7 +81,7 @@ function connect(port,secret,id,allowModels) {
           try {
             result=await browser.runtime.sendNativeMessage("pro.kosenkov.gecko_mcp",{port,challenge});
           } catch {
-            if(socket===ws)disconnect("Run node gecko-mcp-native.js --install locally or pair manually.");
+            if(socket===ws)disconnect("Native helper unavailable. Start the updated local server and retry. Manual pairing is available.");
             return;
           }
           if (socket!==ws)return;

@@ -2,10 +2,10 @@ GECKO MCP 0.3 | Firefox & LibreWolf 142+ | English / Русский
 
 1. Extract the entire package. Open Firefox or LibreWolf in a normal window.
 2. Install gecko-mcp.xpi from the GitHub release via about:addons.
-3. For optional quick pairing, run once in the extracted folder
-   Windows PowerShell   .\node.exe gecko-mcp-native.js --install
-   Linux / macOS        ./node gecko-mcp-native.js --install
-4. Start your MCP client. Press Alt+M and select the browser.
+3. Configure the local MCP client using option 2 in the launcher.
+4. Start the client. The server registers the helper automatically.
+5. Press Alt+M and select Firefox (8978) or LibreWolf (8977).
+   Allow Native Messaging on first use. Close the sidebar after ON.
 
 ChatGPT without copying JSON (experimental)
 Open an existing chatgpt.com conversation. Click Link current ChatGPT
@@ -33,10 +33,10 @@ Don't give the pairing key or OpenAI key to a chat. See SECURITY.md.
 РУССКИЙ
 
 1. Распакуйте архив. Установите gecko-mcp.xpi из релиза через about:addons.
-2. Для быстрого подключения один раз выполните в папке сборки
-   Windows PowerShell   .\node.exe gecko-mcp-native.js --install
-   Linux / macOS        ./node gecko-mcp-native.js --install
-3. Запустите MCP-клиент, нажмите Alt+M и выберите браузер.
+2. Для локального MCP выберите пункт 2 в программе запуска и настройте клиент.
+3. Запустите клиент. Сервер сам зарегистрирует помощник.
+4. Нажмите Alt+M и выберите Firefox (8978) или LibreWolf (8977).
+   При первом подключении разрешите связь с помощником. После ON панель можно закрыть.
 
 Без копирования JSON откройте существующую беседу chatgpt.com.
 Выберите Link current ChatGPT conversation и Insert instructions in ChatGPT.
@@ -52,5 +52,5 @@ Don't give the pairing key or OpenAI key to a chat. See SECURITY.md.
 Для автоматического подключения откройте Start.cmd в Windows,
 ./Start.sh в терминале Linux или Start.command в macOS. Выберите
 2 для локального MCP или 3 для ChatGPT с доступом к Secure MCP Tunnel.
-Потребуются отдельный туннель и ключ OpenAI. Не передавайте ключи в чат.
+Только для пункта 3 понадобятся туннель и ключ OpenAI. Не передавайте ключи в чат.
 Подробности в README.ru.md. Пакеты не подписаны издателем.

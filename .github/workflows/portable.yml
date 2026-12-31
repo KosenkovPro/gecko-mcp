@@ -56,10 +56,11 @@ jobs:
           export PACKAGED_SERVER=Gecko-MCP/server.js
           "$PACKAGED_NODE" Gecko-MCP/launcher.js --check
           "$PACKAGED_NODE" --test test/*.test.js
+          GECKO_TEST_DISPOSABLE=1 "$PACKAGED_NODE" test/portable-native.js
       - name: Smoke test in Arch Linux
         if: matrix.target == 'linux-x64'
         shell: bash
         run: |
           docker run --rm --network none -v "$PWD:/app:ro" -w /app \
             -e PACKAGED_NODE=Gecko-MCP/node -e PACKAGED_SERVER=Gecko-MCP/server.js \
-            archlinux:base bash -ec 'Gecko-MCP/node Gecko-MCP/launcher.js --check && Gecko-MCP/node --test test/*.test.js'
+            archlinux:base bash -ec 'Gecko-MCP/node Gecko-MCP/launcher.js --check && Gecko-MCP/node --test test/*.test.js && GECKO_TEST_DISPOSABLE=1 Gecko-MCP/node test/portable-native.js'

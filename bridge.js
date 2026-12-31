@@ -39,7 +39,7 @@ function getKey(setup) {
   return key;
 }
 
-function bridge(key, port, onPrompt) {
+function bridge(key, port, onPrompt, onListening) {
   const host = "127.0.0.1";
   if (!Number.isInteger(port) || port < 1024 || port > 65535)
     throw Error("Invalid port");
@@ -52,6 +52,7 @@ function bridge(key, port, onPrompt) {
       req.headers.host === host + ":" + port &&
       /^moz-extension:\/\/[a-f0-9-]+$/i.test(origin),
   });
+  if (onListening) wss.once("listening", onListening);
   wss.on("listening", () =>
     console.error("Gecko MCP listening on " + host + ":" + port),
   );
