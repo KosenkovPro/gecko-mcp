@@ -5,6 +5,10 @@
   <link rel="stylesheet" href="panel.css" />
   <body>
     <header><img src="icon.svg" width="30" alt="" /> Gecko MCP <small id="version"></small></header>
+    <div id="extensionUpdates">
+      <small id="updateMessage" role="status"></small>
+      <button id="updateAction" type="button" disabled>Check</button>
+    </div>
     <p id="status" role="status">Disconnected</p>
     <section id="modelOptions">
       <strong>Sketchfab · GLB</strong>
@@ -132,6 +136,7 @@
     <script src="tools.js"></script>
     <script src="commands.js"></script>
     <script src="panel.js"></script>
+    <script src="updates.js"></script>
     <script src="chat.js"></script>
   </body>
 </html>

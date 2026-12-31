@@ -101,3 +101,22 @@ h2 {
 #result {
   min-height: 130px;
 }
+
+#extensionUpdates {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 10px;
+}
+#updateAction {
+  font-size: 13px;
+  padding: 5px 10px;
+  flex: none;
+  background: #126355;
+  color: white;
+}
+#updateAction:disabled {
+  opacity: .65;
+  cursor: wait;
+}
