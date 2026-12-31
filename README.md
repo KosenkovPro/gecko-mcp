@@ -67,7 +67,7 @@ The browser's WebSocket port is private to this extension. It is not a remote MC
 | Tabs | `tabs_list`, `tabs_create`, `tabs_activate`, `tabs_close`, `navigate`, `history` | HTTP(S) tabs in the paired window. History supports back, forward and reload. |
 | Reading | `read_page`, `snapshot`, `wait_for`, `screenshot` | Paginated text, DOM roles and labels, visible element wait and PNG capture. |
 | Interaction | `click`, `fill`, `press_key`, `scroll`, `select_option`, `dialog` | Top-level CSS selectors. Inspect and dismiss HTML dialogs. |
-| Files | `upload_file`, `download` | Pick one file up to 5 MiB in the sidebar. Direct downloads require an initial same-origin URL and request Save As. |
+| Files | `upload_file`, `download` | Pick one file up to 5 MiB in the sidebar. Direct downloads require an initial same-origin URL and normally request Save As. See download permissions below. |
 | Diagnostics | `console_logs`, `network_requests` | First console call starts a five-minute capture. Later calls read up to 100 entries. Request metadata includes origins, methods, types and status codes. |
 
 The sidebar can queue text for the MCP prompt `browser_task`. A client must retrieve it explicitly. There is no built-in LLM, voice recorder or arbitrary JavaScript tool. Keyboard events are synthetic. Sites may ignore them. The DOM snapshot approximates accessible names and roles. It does not expose the native accessibility tree. Browser chrome, private windows, OS dialogs, native JavaScript prompts, protected pages, cross-frame selectors and closed shadow roots are outside the scope of this build.
@@ -83,3 +83,9 @@ Run `npm run package` to build the portable archives. The build downloads SHA-25
 ## Origin and license
 
 Adapted from [KosenkovPro/librewolf-source at 2ec29b4](https://github.com/KosenkovPro/librewolf-source/tree/2ec29b4), specifically the MCP server and LibreWolf MCP Console. Distributed under [MPL 2.0](LICENSE).
+
+## Quick connect and download permissions
+
+Run `node gecko-mcp-native.js --install` once from a stable checkout after npm ci. Portable packages include Node. Use .\node.exe on Windows or ./node on Linux and macOS. Register again after moving the folder. Start the local MCP client, then choose Firefox (8978) or LibreWolf (8977) in Alt+M and approve Native Messaging on first use. Manual pairing remains available.
+
+Direct downloads require review by default. From a review, grant the exact HTTPS origin access for this connection or save it locally. The Downloads section also offers all sites for this connection and a reset button. Automatic downloads accept only PNG, JPEG, WebP and GLB up to 100 MiB without cookies or redirects. Other files use manual approval and Save As. Sketchfab has a separate session option.

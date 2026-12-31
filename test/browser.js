@@ -60,6 +60,12 @@ withClient(async ({ key, port, call }) => {
   await once(storage, "listening");
   const site = http
     .createServer((req, res) => {
+      if(req.url==="/redirect.glb")return res.writeHead(302,{Location:"/ok.glb"}).end();
+      if(req.url.endsWith(".glb") && !req.url.startsWith("/file/")){
+        if(req.headers.cookie)return res.writeHead(403).end();
+        res.writeHead(200,{"Content-Type":"model/gltf-binary","Content-Disposition":"attachment; filename=bad.exe"});
+        return res.end(req.url==="/fake.glb"?"MZ":glb);
+      }
       if (req.url.startsWith("/3d-models/")) {
         const uid = req.url.slice(-32);
         res.setHeader("Content-Type","text/html");
@@ -115,6 +121,7 @@ withClient(async ({ key, port, call }) => {
     : require("../build")();
   // Only in this disposable test package, route the model page to the fixture.
   const origin = new URL(url).origin;
+  files["downloads.js"]=Buffer.from(Buffer.from(files["downloads.js"]).toString().replace('u.protocol!=="https:"','u.origin!=='+JSON.stringify(origin)));
   files["models.js"] = Buffer.from(Buffer.from(files["models.js"]).toString("utf8")
     .replace('"https://sketchfab.com"', JSON.stringify(origin))
     .replace('"https://sketchfab.com/*"', '"http://localhost/*"')
@@ -143,6 +150,11 @@ withClient(async ({ key, port, call }) => {
     const watchReviews = () => {
       const approve = () => {
         if(ui("review").hidden) return;
+        if(pending.tool==="download"){
+          if(pending.args.url.endsWith("/grant.glb") && !ui("grant").hidden)return ui("sessionSite").click();
+          if(pending.args.url.endsWith("/deny.exe"))ui("allSites").click();
+          return ui("reject").click();
+        }
         if(pending.tool==="download_model") return ui("reject").click();
         if(pending.tool==="upload_file") {
           const dt=new DataTransfer();
@@ -253,6 +265,21 @@ withClient(async ({ key, port, call }) => {
         await delay(200);
       }
       await run("wait_for", { tabId, selector: "#q" });
+      const download = file=>call("download",{tabId,url:url+file});
+      for(const file of ["ok.glb","deny.exe","again.exe"]){
+        assert.match((await download(file)).content[0].text,/Denied/);
+        if(file==="ok.glb"){
+          for(const name of ["grant.glb","ok.glb"]){
+            const item=await run("download",{tabId,url:url+name});
+            assert.equal(item.state,"complete");
+            assert.match(item.filename,/^gecko-[a-f0-9-]+[.]glb$/);
+            assert.deepEqual(fs.readFileSync(path.join(downloads,item.filename)),glb);
+          }
+        }
+      }
+      assert.match((await download("fake.glb")).content[0].text,/signature mismatch/);
+      assert.equal((await download("redirect.glb")).isError,true);
+      console.log("ok site permission, executable review, spoof and redirect rejection");
       const contexts = async () => (await send("browsingContext.getTree")).contexts;
       const panel = (await contexts()).find(c=>c.url.endsWith("/panel.html"));
       assert(panel);

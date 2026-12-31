@@ -107,6 +107,11 @@ async function modelBlob(tabId, uid, signal) {
     chunks.push(value);
   }
   const blob = new Blob(chunks, {type:"model/gltf-binary"});
+  return checkGLB(blob);
+}
+
+async function checkGLB(blob){
+  const size=blob.size;
   const header = new DataView(await blob.slice(0,20).arrayBuffer());
   if(size < 24 || header.getUint32(0,true)!==0x46546c67 || header.getUint32(4,true)!==2 ||
     header.getUint32(8,true)!==size || header.getUint32(16,true)!==0x4e4f534a ||
@@ -114,21 +119,21 @@ async function modelBlob(tabId, uid, signal) {
   return blob;
 }
 
-async function saveModel(blob, uid, signal) {
+async function saveVerified(blob, filename, format, signal) {
   signal.throwIfAborted();
   const url = URL.createObjectURL(blob);
   let id;
   try {
     id = await browser.downloads.download({
-      url, filename:"sketchfab-"+uid+".glb", saveAs:false, conflictAction:"uniquify"
+      url, filename, saveAs:false, conflictAction:"uniquify"
     });
     for (;;) {
       signal.throwIfAborted();
       const [item] = await browser.downloads.search({id});
       if (!item || item.state === "interrupted") throw Error("Download interrupted");
       if (item.state === "complete") {
-        if (!item.exists || item.fileSize !== blob.size) throw Error("GLB file missing or size mismatch");
-        return { downloadId:id, state:item.state, filename:item.filename.split(/[\\/]/).pop(), bytes:item.fileSize, format:"glb" };
+        if (!item.exists || item.fileSize !== blob.size) throw Error("Downloaded file missing or size mismatch");
+        return { downloadId:id, state:item.state, filename:item.filename.split(/[\\/]/).pop(), bytes:item.fileSize, format };
       }
       await modelDelay(200);
     }
@@ -151,7 +156,7 @@ async function downloadModel(message) {
     tab = await browser.tabs.create({windowId, url, active:false});
     const blob = await modelBlob(tab.id, uid, controller.signal);
     statusText("Saving GLB…");
-    return await saveModel(blob, uid, controller.signal);
+    return await saveVerified(blob, "sketchfab-"+uid+".glb", "glb", controller.signal);
   } finally {
     clearTimeout(timer);
     controller.abort();

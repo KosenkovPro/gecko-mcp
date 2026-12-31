@@ -4,6 +4,16 @@ if (navigator.language.startsWith("ru")) {
   ui("modelLabel").textContent = "Скачивать бесплатные GLB без подтверждения в этом сеансе";
   ui("modelHint").textContent = "Войдите на Sketchfab. Отдельный ключ не нужен. После подключения панель можно закрыть. Alt+M открывает её для подтверждений. Лимит на файл — 100 МиБ.";
 }
+const russian=navigator.language.startsWith("ru");
+if(russian){
+  ui("dlTitle").textContent="Загрузки · HTTPS";
+  ui("dlHint").textContent="PNG, JPEG, WebP и GLB до 100 МиБ без cookies и перенаправлений. Для остальных файлов нужно подтверждение.";
+  ui("dlAll").textContent="Разрешить эти форматы со всех сайтов на время подключения";
+  ui("resetSites").textContent="Сбросить разрешения для сайтов";
+  ui("dlScope").textContent="Разрешить эти форматы с этого сайта";
+  ui("sessionSite").textContent="На время подключения";
+  ui("trustSite").textContent="Запомнить сайт";
+}
 ui("autoModels").checked = false;
 const statusText = (text) => (ui("status").textContent = text);
 let socket,
@@ -15,6 +25,15 @@ const attached = new Promise(resolve=>window.addEventListener("DOMContentLoaded"
   channel.postMessage({type:"attach",windowId:win.id});
 });
 channel.onMessage.addListener(state=>{
+  ui("downloads").hidden=!state.downloads;
+  if(state.downloads){
+    const {allSites,session,trusted}=state.downloads;
+    ui("allSites").checked=allSites;
+    ui("sites").textContent=[
+      session.length && (russian?"Временно · ":"Session · ")+session.join(", "),
+      trusted.length && (russian?"Сохранено · ":"Saved · ")+trusted.join(", ")
+    ].filter(Boolean).join(" / ");
+  }
   if(!state.active){
     if(socket) disconnect(state.status);
     if(!paired && !chatSession && state.elsewhere){
@@ -36,6 +55,8 @@ channel.onMessage.addListener(state=>{
   else if(state.review.id!==pending?.id){
     clearReview();
     pending=state.review;
+    ui("grant").hidden=!state.site;
+    ui("origin").textContent=state.site||"";
     displayReview(pending);
   }
 });
@@ -43,7 +64,12 @@ channel.onDisconnect.addListener(()=>{if(socket)disconnect("Background disconnec
 ui("autoModels").onchange=()=>{
   if(socket && paired)channel.postMessage({type:"models",enabled:ui("autoModels").checked});
 };
+ui("allSites").onchange=()=>channel.postMessage({type:"allSites",enabled:ui("allSites").checked});
+ui("resetSites").onclick=()=>channel.postMessage({type:"resetSites"});
+for(const type of ["sessionSite","trustSite"])
+  ui(type).onclick=()=>channel.postMessage({type,id:pending?.id,origin:ui("origin").textContent});
 function clearReview() {
+  ui("grant").hidden=true;
   pending?.controller?.abort();
   pending = null;
   ui("review").hidden = true;
@@ -51,6 +77,7 @@ function clearReview() {
   ui("details").textContent = ui("target").textContent = "";
 }
 function disconnect(reason) {
+  ui("downloads").hidden=true;
   ui("modelOptions").hidden = false;
   ui("autoModels").checked = false;
   endChat();
@@ -130,6 +157,26 @@ ui("pairingFile").onchange = async (event) => {
     statusText("Select pairing.key, pairing-Firefox.key or pairing-LibreWolf.key.");
   }
 };
+let nativeGranted=false;
+const nativePermission={permissions:["nativeMessaging"]};
+browser.permissions.contains(nativePermission).then(granted=>{nativeGranted=granted;});
+browser.permissions.onRemoved.addListener(({permissions})=>{
+  if(permissions?.includes("nativeMessaging"))nativeGranted=false;
+});
+for (const [button,port] of [["nativeFox",8978],["nativeWolf",8977]]) {
+  ui(button).onclick=async () => {
+    try {
+      if (!nativeGranted && !await browser.permissions.request(nativePermission))
+        return statusText("Local pairing permission declined. Use manual pairing.");
+      nativeGranted=true;
+      await attached;
+      if (ui("connect").hidden) return;
+      ++lookup;
+      ui("key").value="";
+      channel.postMessage({type:"native",port,allowModels:ui("autoModels").checked});
+    } catch { statusText("Quick connect unavailable. Use manual pairing."); }
+  };
+}
 ui("connect").onsubmit = async (event) => {
   event.preventDefault();
   ui("chat").hidden = ui("manual").hidden = ui("connect").hidden = true;

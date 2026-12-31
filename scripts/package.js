@@ -50,6 +50,7 @@ function build(target) {
   for (const file of [
     "server.js",
     "bridge.js",
+    "gecko-mcp-native.js",
     "extension/tools.js",
     "LICENSE",
     "README.md",

@@ -16,6 +16,8 @@ function render(panel) {
   panel.postMessage({
     active: own, elsewhere: !!socket && !own,
     paired: own && paired, autoModels: own && autoModels,
+    downloads: own && paired ? {allSites,session:[...sessionSites],trusted:[...trustedSites]} : null,
+    site: own && waiting ? candidate(pending)?.origin : null,
     port: own ? portNumber : null,
     status: !socket || own ? status : "Connected in another window",
     review: own && waiting ? {id:pending.id,tool:pending.tool,args:pending.args,expected:pending.expected} : null,
@@ -39,6 +41,7 @@ function clearReview(){
 function disconnect(reason){
   socket?.close();
   socket = null;
+  resetSessionSites();
   paired = autoModels = false;
   clearReview();
   requests.clear();
@@ -50,7 +53,7 @@ browser.windows.onRemoved.addListener(id=>{
   if(id===windowId)disconnect("Paired window closed");
 });
 function connect(port,secret,id,allowModels) {
-  if(socket || !Number.isInteger(port) || port<1024 || port>65535 || !/^[a-f0-9]{64}$/.test(secret)) return;
+  if(socket || !Number.isInteger(port) || port<1024 || port>65535 || (secret===null ? ![8977,8978].includes(port) : !/^[a-f0-9]{64}$/.test(secret))) return;
   windowId=id;
   portNumber=port;
   autoModels=allowModels===true;
@@ -59,7 +62,8 @@ function connect(port,secret,id,allowModels) {
   setTimeout(() => {
     if (socket === ws && !paired) disconnect("Pairing timed out");
   }, 8000);
-  const nonce = hex(crypto.getRandomValues(new Uint8Array(32)));
+  let expectedProof;
+  let nonce = hex(crypto.getRandomValues(new Uint8Array(32)));
   let challenge, key;
   ws.onclose = () => {
     if (ws === socket)
@@ -72,6 +76,21 @@ function connect(port,secret,id,allowModels) {
       if (!challenge) {
         if (!/^[a-f0-9]{64}$/.test(msg.challenge)) throw Error();
         challenge = msg.challenge;
+        if (secret === null) {
+          let result;
+          try {
+            result=await browser.runtime.sendNativeMessage("pro.kosenkov.gecko_mcp",{port,challenge});
+          } catch {
+            if(socket===ws)disconnect("Run node gecko-mcp-native.js --install locally or pair manually.");
+            return;
+          }
+          if (socket!==ws)return;
+          if (![result.nonce,result.proof,result.expected].every(v=>typeof v==="string" && /^[a-f0-9]{64}$/.test(v)))throw Error();
+          nonce=result.nonce;
+          expectedProof=result.expected;
+          ws.send(JSON.stringify({nonce,proof:result.proof}));
+          return;
+        }
         key = await crypto.subtle.importKey(
           "raw",
           bytes(secret),
@@ -88,7 +107,7 @@ function connect(port,secret,id,allowModels) {
         ws.send(JSON.stringify({ nonce, proof: hex(proof) }));
       } else if (!paired) {
         if (
-          !(await crypto.subtle.verify(
+          expectedProof ? msg.proof !== expectedProof : !(await crypto.subtle.verify(
             "HMAC",
             key,
             bytes(msg.proof),
@@ -96,6 +115,7 @@ function connect(port,secret,id,allowModels) {
           ))
         )
           throw Error();
+        await loadedSites;
         const win = await browser.windows.get(windowId);
         if (ws !== socket || win.incognito) throw Error();
         windowId = win.id;
@@ -105,7 +125,7 @@ function connect(port,secret,id,allowModels) {
           windowId,
         });
         statusText("Connected · " + port + " · this window only");
-        key = null;
+        key = expectedProof = null;
       } else if (msg.cancel) {
         if (pending?.id === msg.cancel) { clearReview(); statusText("Cancelled or timed out"); }
       } else {
@@ -133,10 +153,10 @@ function reply(msg,result,error){
   statusText(error || "Completed · " + msg.tool);
 }
 
-async function executeCommand(msg,upload) {
+async function executeCommand(msg,upload,file) {
   waiting=false;
   statusText("Running · "+msg.tool);
-  try {reply(msg,await runTool(msg,upload));}
+  try {reply(msg,file ? await downloadChecked(msg,file) : await runTool(msg,upload));}
   catch(e){reply(msg,null,String(e));}
 }
 async function reviewCommand(msg) {
@@ -148,6 +168,10 @@ async function reviewCommand(msg) {
     if (msg.args.tabId) msg.expected = await target(msg.args.tabId);
     if (pending !== msg) return;
 
+    if(msg.tool==="download" && safeUrl(msg.args.url).origin!==safeUrl(msg.expected).origin)
+      throw Error("Cross-origin download");
+    const file = candidate(msg);
+    if(file && allowedSite(file.origin))return executeCommand(msg,null,file);
     if(msg.tool==="download_model" && autoModels)return executeCommand(msg);
     waiting=true;
     statusText("Review · "+msg.tool+" · Alt+M");
@@ -169,17 +193,40 @@ browser.runtime.onConnect.addListener(panel=>{
     }
     const id=panels.get(panel);
     if(id===undefined || closed)return;
+    if(data.type==="native" && !socket)return connect(data.port,null,id,data.allowModels);
     if(data.type==="connect" && !socket) return connect(data.port,data.secret,id,data.allowModels);
     if(!socket || id!==windowId)return;
     if(data.type==="stop")return disconnect("Disconnected");
     if(!paired)return;
-    if(data.type==="models"){
+    if(data.type==="allSites"){
+      allSites=data.enabled===true;
+      statusText(status);
+    }else if(data.type==="resetSites"){
+      resetSessionSites();
+      trustedSites.clear();
+      if(pending?.tool==="download")pending.controller?.abort();
+      try { await browser.storage.local.remove("trustedSites"); statusText(status); }
+      catch { statusText("Could not clear saved permissions on disk"); }
+    }else if(data.type==="models"){
       autoModels=data.enabled===true;
       statusText(status);
     }else if(data.type==="prompt"){
       socket.send(JSON.stringify({prompt:data.text}));
       statusText("Queued · retrieve browser_task in your MCP client");
     }else if(waiting && pending && pending.id===data.id){
+      if(data.type==="sessionSite" || data.type==="trustSite"){
+        const file=candidate(pending);
+        if(!file || file.origin!==data.origin)return;
+        if(data.type==="sessionSite")sessionSites.add(file.origin);
+        else {
+          trustedSites.add(file.origin);
+          browser.storage.local.set({trustedSites:[...trustedSites]}).catch(()=>{
+            trustedSites.delete(file.origin);
+            statusText("Could not persist site permission");
+          });
+        }
+        return executeCommand(pending,null,file);
+      }
       if(data.type==="allow") await executeCommand(pending,data.upload);
       if(data.type==="deny") reply(pending,null,"Denied by user");
     }

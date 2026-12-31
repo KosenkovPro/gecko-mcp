@@ -2,7 +2,7 @@
   "manifest_version": 2,
   "name": "Gecko MCP",
   "description": "Review and run local MCP browser actions in Firefox and LibreWolf.",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "browser_specific_settings": {
     "gecko": {
       "id": "gecko-mcp@kosenkov.pro",
@@ -22,6 +22,7 @@
     "48": "icon.svg"
   },
   "permissions": [
+    "storage",
     "tabs",
     "scripting",
     "downloads",
@@ -29,6 +30,7 @@
     "webRequestBlocking",
     "<all_urls>"
   ],
+  "optional_permissions": ["nativeMessaging"],
   "incognito": "not_allowed",
   "background": {
     "persistent": true,
@@ -38,6 +40,7 @@
       "actions.js",
       "tools.js",
       "commands.js",
+      "downloads.js",
       "session.js",
       "background.js"
     ]
@@ -51,7 +54,7 @@
     "default_panel": "panel.html",
     "open_at_install": false
   },
-  "content_security_policy": "script-src 'self'; object-src 'none'; connect-src ws://127.0.0.1:* https://sketchfab.com https://*.sketchfab.com https://*.amazonaws.com https://*.cloudfront.net",
+  "content_security_policy": "script-src 'self'; object-src 'none'; connect-src ws://127.0.0.1:* https:",
   "commands": {
     "_execute_browser_action": {
       "suggested_key": {

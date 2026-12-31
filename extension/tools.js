@@ -95,7 +95,7 @@ const geckoTools = [
   ),
   tool(
     "download",
-    "Show Save As for an HTTP(S) resource on this tab's origin.",
+    "Download a same-origin file. Approved HTTPS images and GLB can save automatically. Otherwise asks for confirmation and Save As.",
     { tabId, url },
   ),
   tool(

@@ -1,10 +1,11 @@
 GECKO MCP 0.3 | Firefox & LibreWolf 142+ | English / Русский
 
 1. Extract the entire package. Open Firefox or LibreWolf in a normal window.
-2. Enter about:debugging#/runtime/this-firefox in the address bar.
-3. Choose Load Temporary Add-on and select gecko-mcp.zip inside this folder.
-   Don't unpack that inner ZIP. Repeat after a browser restart.
-4. Press Alt+M or click the Gecko MCP toolbar icon.
+2. Install gecko-mcp.xpi from the GitHub release via about:addons.
+3. For optional quick pairing, run once in the extracted folder
+   Windows PowerShell   .\node.exe gecko-mcp-native.js --install
+   Linux / macOS        ./node gecko-mcp-native.js --install
+4. Start your MCP client. Press Alt+M and select the browser.
 
 ChatGPT without copying JSON (experimental)
 Open an existing chatgpt.com conversation. Click Link current ChatGPT
@@ -31,11 +32,11 @@ Don't give the pairing key or OpenAI key to a chat. See SECURITY.md.
 
 РУССКИЙ
 
-1. Распакуйте внешний архив. В обычном окне Firefox или LibreWolf откройте
-   about:debugging#/runtime/this-firefox
-2. Нажмите «Загрузить временное дополнение» и выберите gecko-mcp.zip
-   из этой папки. Внутренний архив распаковывать не нужно.
-3. Нажмите Alt+M. После перезапуска браузера загрузите дополнение снова.
+1. Распакуйте архив. Установите gecko-mcp.xpi из релиза через about:addons.
+2. Для быстрого подключения один раз выполните в папке сборки
+   Windows PowerShell   .\node.exe gecko-mcp-native.js --install
+   Linux / macOS        ./node gecko-mcp-native.js --install
+3. Запустите MCP-клиент, нажмите Alt+M и выберите браузер.
 
 Без копирования JSON откройте существующую беседу chatgpt.com.
 Выберите Link current ChatGPT conversation и Insert instructions in ChatGPT.

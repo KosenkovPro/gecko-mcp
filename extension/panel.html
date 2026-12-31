@@ -60,6 +60,10 @@
     </div>
     <form id="connect">
       <h2>MCP connection</h2>
+      <p>Quick connect · gecko-mcp-native</p>
+      <button type="button" id="nativeFox">Firefox · 8978</button>
+      <button type="button" id="nativeWolf">LibreWolf · 8977</button>
+      <p>Or connect manually</p>
       <label
         >Local port<input
           id="port"
@@ -88,6 +92,15 @@
       <button>Connect</button>
     </form>
     <button id="stop" hidden>Disconnect</button>
+    <section id="downloads" hidden>
+      <strong id="dlTitle">Downloads · HTTPS</strong>
+      <p id="dlHint">PNG, JPEG, WebP and GLB up to 100 MiB, without cookies or redirects. Other files require review.</p>
+      <label><input id="allSites" type="checkbox" autocomplete="off" />
+        <span id="dlAll">Allow these formats on all sites this session</span>
+      </label>
+      <p id="sites" style="overflow-wrap:anywhere"></p>
+      <button id="resetSites">Clear site permissions</button>
+    </section>
     <section id="review" hidden>
       <h2>Review one action</h2>
       <strong id="name"></strong>
@@ -98,6 +111,12 @@
         Check the destination and arguments. An MCP connection returns results
         to its client. Chat mode only prepares drafts.
       </p>
+      <div id="grant" hidden>
+        <strong id="origin" style="overflow-wrap:anywhere"></strong>
+        <p id="dlScope">Allow these formats from this site</p>
+        <button id="sessionSite">This session</button>
+        <button id="trustSite">Remember site</button>
+      </div>
       <button id="reject">Deny</button>
       <button id="allow">Allow once</button>
     </section>

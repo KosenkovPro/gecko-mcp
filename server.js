@@ -10,6 +10,8 @@ const ajv = new (require("ajv"))({ ownProperties: true });
 const validators = new Map(
   TOOLS.map((t) => [t.name, ajv.compile(t.inputSchema)]),
 );
+if (process.env.GECKO_MCP_PORT === "8978" && !process.env.GECKO_MCP_PROFILE)
+  process.env.GECKO_MCP_PROFILE = "Firefox";
 if (process.argv.includes("--pair")) {
   console.log(getKey(true));
   process.exit(0);
@@ -17,7 +19,7 @@ if (process.argv.includes("--pair")) {
 const taskQueue = [];
 let key;
 try {
-  key = getKey(false);
+  key = getKey(!process.env.GECKO_MCP_KEY);
 } catch {
   console.error("Set up Gecko MCP first with node server.js --pair");
   process.exit(1);
