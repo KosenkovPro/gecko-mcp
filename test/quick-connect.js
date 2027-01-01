@@ -53,6 +53,18 @@ launch(files,async send=>{
       await read("ui('rememberModels').click();ui('diagnostics').open=true");
       await wait("ui('health').textContent.includes('✓ Sketchfab') && ui('health').textContent.includes('✓ Native Messaging')");
       await wait("browser.storage.local.get('resumeMcp').then(x=>x.resumeMcp.models===true)");
+      await read("ui('access').open=true");
+      await delay(300);
+      await read("ui('scope').value='*';renderAccess()");
+      await wait("ui('rememberAccess').disabled && !ui('rememberAccess').checked");
+      for(const group of ["read","capture","links","tabs"]){
+        await read("ui('"+group+"Access').click()");
+        await wait("lastState.grants.some(([s,g])=>s==='*'&&g.includes('"+group+"'))");
+      }
+      await read("ui('rememberAccess').click()");
+      await wait("lastState.rememberAccess && lastState.grants[0][1].length===4");
+      await read("ui('linksAccess').click()");
+      await wait("browser.storage.local.get('resumeMcp').then(x=>x.resumeMcp.globalAccess.length===3)");
       const port=wolf?8977:8978;
       if(testBridge){
         testBridge.close();
@@ -61,6 +73,9 @@ launch(files,async send=>{
         testBridge=bridge(getKey(false),Number(process.env.TEST_BRIDGE_PORT),()=>{});
         await wait("lastState.paired && lastState.autoModels && lastState.port==="+port);
       }
+      await wait("lastState.rememberAccess && lastState.grants[0][1].length===3 && !lastState.grants[0][1].includes('links')");
+      await read("ui('revokeAccess').click()");
+      await wait("browser.storage.local.get('resumeMcp').then(x=>!x.resumeMcp.globalAccess.length && !lastState.grants.length)");
       await read("ui('stop').click()");
       await wait("browser.storage.local.get('resumeMcp').then(x=>x.resumeMcp===null && !lastState.paired)");
       console.log("ok saved options, diagnostics, disconnect and revocation");

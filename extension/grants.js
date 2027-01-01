@@ -1,6 +1,10 @@
 "use strict";
-// Grants live in this background page only. A scope is an exact HTTP(S) origin or "*".
+// Only explicitly remembered global grants survive a native reconnect. A scope is an exact HTTP(S) origin or "*".
 const grants=new Map();
+const grantTypes=["read","capture","links","tabs"];
+function globalSelection(values){
+  return Array.isArray(values) ? grantTypes.filter(group=>values.includes(group)) : [];
+}
 function groupFor(msg){
   switch(msg.tool){
     case "tabs_list":return "tabs";
@@ -23,7 +27,7 @@ function hasGrant(msg){
   return !!scope && (grants.get(scope)?.has(group)||grants.get("*")?.has(group));
 }
 function changeGrant(scope,group,enabled){
-  if(!["read","capture","links","tabs"].includes(group))return;
+  if(!grantTypes.includes(group))return;
   if(scope!=="*"){
     if(group==="tabs" || typeof scope!=="string")return;
     try{if(safeUrl(scope).origin!==scope)return;}catch{return;}

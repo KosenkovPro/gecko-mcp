@@ -407,6 +407,9 @@ function renderAccess(){
   const rules=new Map(lastState?.grants||[]);
   const scope=ui("scope").value;
   ui("tabsRow").hidden=scope!=="*";
+  ui("rememberAccessRow").hidden=scope!=="*" || !lastState?.native || !lastState.savedPort || lastState.savedPort!==lastState.port;
+  ui("rememberAccess").checked=!!lastState?.rememberAccess;
+  ui("rememberAccess").disabled=!rules.has("*");
   for(const group of groups){
     const box=ui(group+"Access");
     box.disabled=!scope || (scope!=="*" && rules.get("*")?.includes(group));
@@ -439,5 +442,6 @@ ui("scope").onchange=renderAccess;
 for(const group of groups)ui(group+"Access").onchange=e=>{
   channel.postMessage({type:"access",scope:ui("scope").value,group,enabled:e.target.checked,id:pending?.id});
 };
+ui("rememberAccess").onchange=e=>channel.postMessage({type:"rememberAccess",enabled:e.target.checked});
 ui("revokeAccess").onclick=()=>channel.postMessage({type:"revokeAccess"});
 document.addEventListener("localechange",()=>{if(lastState?.grants)refreshAccess(lastState);});

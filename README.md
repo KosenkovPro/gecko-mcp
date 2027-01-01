@@ -11,9 +11,13 @@ Gecko MCP pairs one desktop browser window with a local stdio MCP client. The si
 
 **Release maintainers.** Store Mozilla API credentials as Actions secrets `AMO_JWT_ISSUER` and `AMO_JWT_SECRET`. Run **Prepare signed extension update** on main for a new version. It submits the extension to Mozilla as unlisted and prepares a draft. If approval exceeds the timeout, download the signed XPI from the developer dashboard, run `node scripts/updates.js path/to/signed.xpi` and attach the resulting XPI and JSON manually. Publish a stable release after checking both assets. **Publish extension feed** verifies the release files and advances the extension-updates branch. Releases without an XPI leave the existing channel intact. The browser verifies the Mozilla signature at installation.
 
-## Session permissions and downloads
+## Page access and downloads
 
-Open **Alt+M → Session permissions**. Choose an exact origin or **All sites** for the paired window. Grant text and structure, screenshots or navigation separately. The optional tab list requires All sites. These permissions apply to every paired client and clear on disconnect. Use snapshot hrefs with navigate for visible same-origin links. Buttons, arbitrary clicks, form changes and other actions still require approval. Links can trigger side effects and redirects.
+Open **Alt+M → Page access**. Choose an exact origin or **All sites** for the paired window. Grant text and structure, screenshots or navigation separately. The optional tab list requires All sites. These permissions apply to every paired client and normally clear on disconnect.
+
+To restore global permissions after a browser or MCP server restart, enable **Reconnect on startup** with the native helper. In **Page access → All sites**, select permissions and enable **Restore selected permissions for all sites on reconnect**. Changes are saved in this profile. Individual sites remain session-only. Use **Disconnect** to forget the saved permissions and stop automatic reconnection.
+
+Use snapshot hrefs with navigate for visible same-origin links. Buttons, arbitrary clicks, form changes and other actions still require approval. Links can trigger side effects and redirects.
 
 **File size limit** applies to Sketchfab and checked direct HTTPS downloads. Choose 100 or 500 MiB, 1 or 5 GiB, a custom MiB value or Unlimited. The profile stores the choice for future transfers. A temporary file and the final copy may require twice the free space. Browser quota and the GLB 2.0 length field still apply. Save As is handled separately by the browser. The sidebar shows progress, speed, an estimate when possible and a cancel button. One transfer can run alongside queued commands. Idle transfers stop after two minutes. The server allows up to 24 hours for a transfer, subject to client timeouts.
 

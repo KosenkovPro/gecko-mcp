@@ -8,15 +8,19 @@ function stopRetry(){
   generation++;
   retryCount=0;
 }
-async function saveOptions(port,models){
+let savedAccess=[];
+async function saveOptions(port,models,access=savedAccess){
+  savedAccess=port && port===savedPort ? globalSelection(access) : [];
   stopRetry();
   savedPort=port;
   rememberGlb=!!port && models===true;
   try {
-    await browser.storage.local.set({resumeMcp:port ? {port,models:rememberGlb} : null});
+    await browser.storage.local.set({resumeMcp:port ? {port,models:rememberGlb,globalAccess:savedAccess} : null});
     statusText(status);
   } catch {
+    savedAccess=[];
     savedPort=undefined;
+    await browser.storage.local.remove("resumeMcp").catch(()=>{});
     rememberGlb=false;
     statusText("Could not save preferences");
   }
@@ -40,6 +44,7 @@ function retry(){
 const optionsReady=browser.storage.local.get("resumeMcp").then(({resumeMcp:cfg})=>{
   if([8977,8978].includes(cfg?.port)){
     savedPort=cfg.port;
+    savedAccess=globalSelection(cfg.globalAccess);
     rememberGlb=cfg.models===true;
     retry();
   }
@@ -69,6 +74,7 @@ function render(panel) {
     paired: own && paired, autoModels: own && autoModels,
     grants:own && paired ? [...grants].map(([scope,groups])=>[scope,[...groups]]) : null,
     downloads: own && paired ? {allSites,session:[...sessionSites],trusted:[...trustedSites]} : null,
+    rememberAccess:own && paired && savedAccess.length>0,
     native: own && nativeSession, savedPort, rememberGlb, retryCount,
     site: own && waiting ? candidate(pending)?.origin : null,
     port: own ? portNumber : null,
@@ -183,6 +189,10 @@ function connect(port,secret,id,allowModels,restoring=false) {
         const win = await browser.windows.get(windowId);
         if (ws !== socket || win.incognito) throw Error();
         windowId = win.id;
+        // Restore only after verification, in the paired non-private window.
+        if(nativeSession && savedPort===port){
+          for(const group of savedAccess)changeGrant("*",group,true);
+        }
         paired = true;
         retryCount=0;
         if(!automatic && savedPort && (!nativeSession || savedPort!==port))saveOptions(null,false);
@@ -299,12 +309,18 @@ browser.runtime.onConnect.addListener(panel=>{
       return disconnect("Disconnected");
     }
     if(!paired)return;
+    if(data.type==="rememberAccess" && nativeSession && savedPort===portNumber){
+      return saveOptions(savedPort,rememberGlb,data.enabled===true ? [...(grants.get("*")||[])] : []);
+    }
     if(data.type==="revokeAccess"){
       grants.clear();
+      if(savedAccess.length)return saveOptions(savedPort,rememberGlb,[]);
       return statusText(status);
     }
     if(data.type==="access"){
       changeGrant(data.scope,data.group,data.enabled);
+      if(data.scope==="*" && savedAccess.length)
+        saveOptions(savedPort,rememberGlb,[...(grants.get("*")||[])]);
       statusText(status);
       const msg=pending;
       if(data.enabled===true && msg && data.id===msg.id && waiting &&
@@ -329,8 +345,7 @@ browser.runtime.onConnect.addListener(panel=>{
           !allowedSite(safeUrl(activeTransfer.msg.args.url).origin))activeTransfer.controller.abort();
       statusText(status);
     }else if(data.type==="resetSites"){
-      grants.clear();
-  resetSessionSites();
+      resetSessionSites();
       trustedSites.clear();
       if(activeTransfer?.msg.tool==="download")activeTransfer.controller.abort();
       try { await browser.storage.local.remove("trustedSites"); statusText(status); }

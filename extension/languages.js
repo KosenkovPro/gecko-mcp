@@ -67,14 +67,15 @@ const languages = {
     "receiving": "Downloading",
     "checkingFile": "Verifying",
     "saving": "Saving",
-    "access": "Session permissions",
-    "scopeWarning": "Applies to all paired clients until disconnect. Links can trigger actions.",
+    "access": "Page access",
+    "scopeWarning": "Applies to all paired clients. Links can trigger actions.",
     "everySite": "All sites",
     "readAccess": "Read text and structure",
     "captureAccess": "Screenshots",
     "linksAccess": "Visible links within this site",
     "tabsAccess": "List tabs in this window",
-    "revoke": "Revoke all session access"
+    "revoke": "Clear page permissions",
+    "rememberAccess": "Restore selected permissions for all sites on reconnect"
   },
   "ru": {
     "language": "Язык",
@@ -144,14 +145,15 @@ const languages = {
     "receiving": "Скачивание",
     "checkingFile": "Проверка",
     "saving": "Сохранение",
-    "access": "Доступ до отключения",
+    "access": "Доступ к страницам",
     "scopeWarning": "Для всех подключённых клиентов. Переход по ссылке может вызвать действие на сайте.",
     "everySite": "Все сайты",
     "readAccess": "Чтение текста и структуры",
     "captureAccess": "Скриншоты",
     "linksAccess": "Переход по видимым ссылкам внутри сайта",
     "tabsAccess": "Список вкладок этого окна",
-    "revoke": "Сбросить доступ к страницам"
+    "revoke": "Сбросить доступ к страницам",
+    "rememberAccess": "Восстанавливать выбранные разрешения для всех сайтов при подключении"
   },
   "zh-Hans": {
     "language": "语言",
@@ -221,14 +223,15 @@ const languages = {
     "receiving": "下载中",
     "checkingFile": "验证中",
     "saving": "保存中",
-    "access": "会话权限",
+    "access": "页面权限",
     "scopeWarning": "所有已连接客户端共享。链接可能触发操作。",
     "everySite": "所有网站",
     "readAccess": "读取文本和结构",
     "captureAccess": "截图",
     "linksAccess": "站内可见链接",
     "tabsAccess": "此窗口的标签页列表",
-    "revoke": "撤销页面访问"
+    "revoke": "撤销页面访问",
+    "rememberAccess": "重新连接时恢复所有网站的所选权限"
   },
   "zh-Hant": {
     "language": "語言",
@@ -298,14 +301,15 @@ const languages = {
     "receiving": "下載中",
     "checkingFile": "驗證中",
     "saving": "儲存中",
-    "access": "工作階段權限",
+    "access": "頁面權限",
     "scopeWarning": "所有已連線用戶端共用。連結可能觸發操作。",
     "everySite": "所有網站",
     "readAccess": "讀取文字與結構",
     "captureAccess": "螢幕截圖",
     "linksAccess": "站內可見連結",
     "tabsAccess": "此視窗的分頁清單",
-    "revoke": "撤銷頁面存取"
+    "revoke": "撤銷頁面存取",
+    "rememberAccess": "重新連線時還原所有網站的所選權限"
   },
   "es": {
     "language": "Idioma",
@@ -375,14 +379,15 @@ const languages = {
     "receiving": "Descargando",
     "checkingFile": "Verificando",
     "saving": "Guardando",
-    "access": "Permisos de sesión",
+    "access": "Acceso a páginas",
     "scopeWarning": "Para todos los clientes conectados. Los enlaces pueden activar acciones.",
     "everySite": "Todos los sitios",
     "readAccess": "Leer texto y estructura",
     "captureAccess": "Capturas",
     "linksAccess": "Enlaces visibles del sitio",
     "tabsAccess": "Listar pestañas de la ventana",
-    "revoke": "Revocar acceso a páginas"
+    "revoke": "Revocar acceso a páginas",
+    "rememberAccess": "Restaurar los permisos seleccionados para todos los sitios al reconectar"
   },
   "fr": {
     "language": "Langue",
@@ -452,14 +457,15 @@ const languages = {
     "receiving": "Téléchargement",
     "checkingFile": "Vérification",
     "saving": "Enregistrement",
-    "access": "Accès de session",
+    "access": "Accès aux pages",
     "scopeWarning": "Pour tous les clients connectés. Les liens peuvent déclencher des actions.",
     "everySite": "Tous les sites",
     "readAccess": "Lire le texte et la structure",
     "captureAccess": "Captures d’écran",
     "linksAccess": "Liens visibles du site",
     "tabsAccess": "Onglets de cette fenêtre",
-    "revoke": "Révoquer l’accès aux pages"
+    "revoke": "Révoquer l’accès aux pages",
+    "rememberAccess": "Rétablir les autorisations choisies pour tous les sites à la reconnexion"
   },
   "de": {
     "language": "Sprache",
@@ -529,14 +535,15 @@ const languages = {
     "receiving": "Download",
     "checkingFile": "Prüfung",
     "saving": "Speichern",
-    "access": "Sitzungsrechte",
+    "access": "Seitenzugriff",
     "scopeWarning": "Für alle verbundenen Clients. Links können Aktionen auslösen.",
     "everySite": "Alle Websites",
     "readAccess": "Text und Struktur lesen",
     "captureAccess": "Screenshots",
     "linksAccess": "Sichtbare interne Links",
     "tabsAccess": "Tabs dieses Fensters auflisten",
-    "revoke": "Seitenzugriff widerrufen"
+    "revoke": "Seitenzugriff widerrufen",
+    "rememberAccess": "Gewählte Rechte für alle Websites beim Verbinden wiederherstellen"
   },
   "pt": {
     "language": "Idioma",
@@ -606,14 +613,15 @@ const languages = {
     "receiving": "Baixando",
     "checkingFile": "Verificando",
     "saving": "Salvando",
-    "access": "Permissões da sessão",
+    "access": "Acesso a páginas",
     "scopeWarning": "Para todos os clientes conectados. Links podem acionar ações.",
     "everySite": "Todos os sites",
     "readAccess": "Ler texto e estrutura",
     "captureAccess": "Capturas de tela",
     "linksAccess": "Links visíveis do site",
     "tabsAccess": "Listar abas da janela",
-    "revoke": "Revogar acesso às páginas"
+    "revoke": "Revogar acesso às páginas",
+    "rememberAccess": "Restaurar as permissões selecionadas para todos os sites ao reconectar"
   },
   "it": {
     "language": "Lingua",
@@ -683,14 +691,15 @@ const languages = {
     "receiving": "Download",
     "checkingFile": "Verifica",
     "saving": "Salvataggio",
-    "access": "Permessi di sessione",
+    "access": "Accesso alle pagine",
     "scopeWarning": "Per tutti i client connessi. I link possono avviare azioni.",
     "everySite": "Tutti i siti",
     "readAccess": "Leggi testo e struttura",
     "captureAccess": "Schermate",
     "linksAccess": "Link visibili interni",
     "tabsAccess": "Schede di questa finestra",
-    "revoke": "Revoca accesso alle pagine"
+    "revoke": "Revoca accesso alle pagine",
+    "rememberAccess": "Ripristina i permessi selezionati per tutti i siti alla riconnessione"
   },
   "ja": {
     "language": "言語",
@@ -760,14 +769,15 @@ const languages = {
     "receiving": "ダウンロード中",
     "checkingFile": "確認中",
     "saving": "保存中",
-    "access": "セッション権限",
+    "access": "ページへのアクセス",
     "scopeWarning": "接続中の全クライアント対象。リンクは操作を実行する場合があります。",
     "everySite": "すべてのサイト",
     "readAccess": "テキストと構造を読む",
     "captureAccess": "スクリーンショット",
     "linksAccess": "サイト内の表示リンク",
     "tabsAccess": "このウィンドウのタブ一覧",
-    "revoke": "ページアクセスを取り消す"
+    "revoke": "ページアクセスを取り消す",
+    "rememberAccess": "再接続時にすべてのサイトで選択した権限を復元"
   },
   "ko": {
     "language": "언어",
@@ -837,14 +847,15 @@ const languages = {
     "receiving": "다운로드 중",
     "checkingFile": "확인 중",
     "saving": "저장 중",
-    "access": "세션 권한",
+    "access": "페이지 접근",
     "scopeWarning": "연결된 모든 클라이언트에 적용됩니다. 링크는 작업을 실행할 수 있습니다.",
     "everySite": "모든 사이트",
     "readAccess": "텍스트 및 구조 읽기",
     "captureAccess": "스크린샷",
     "linksAccess": "사이트 내 표시된 링크",
     "tabsAccess": "이 창의 탭 목록",
-    "revoke": "페이지 접근 취소"
+    "revoke": "페이지 접근 취소",
+    "rememberAccess": "다시 연결할 때 모든 사이트의 선택한 권한 복원"
   },
   "ar": {
     "language": "اللغة",
@@ -914,14 +925,15 @@ const languages = {
     "receiving": "تنزيل",
     "checkingFile": "تحقق",
     "saving": "حفظ",
-    "access": "أذونات الجلسة",
+    "access": "الوصول إلى الصفحات",
     "scopeWarning": "لكل العملاء المتصلين. قد تؤدي الروابط إلى تنفيذ إجراءات.",
     "everySite": "كل المواقع",
     "readAccess": "قراءة النص والبنية",
     "captureAccess": "لقطات الشاشة",
     "linksAccess": "الروابط الظاهرة داخل الموقع",
     "tabsAccess": "علامات تبويب النافذة",
-    "revoke": "إلغاء الوصول للصفحات"
+    "revoke": "إلغاء الوصول للصفحات",
+    "rememberAccess": "استعادة الأذونات المحددة لجميع المواقع عند إعادة الاتصال"
   },
   "hi": {
     "language": "भाषा",
@@ -991,14 +1003,15 @@ const languages = {
     "receiving": "डाउनलोड हो रहा है",
     "checkingFile": "जाँच जारी है",
     "saving": "सहेजा जा रहा है",
-    "access": "सत्र की अनुमतियाँ",
+    "access": "पृष्ठ की अनुमति",
     "scopeWarning": "सभी जुड़े क्लाइंट के लिए। लिंक से कार्रवाई हो सकती है।",
     "everySite": "सभी साइटें",
     "readAccess": "पाठ और संरचना पढ़ें",
     "captureAccess": "स्क्रीनशॉट",
     "linksAccess": "साइट के दिखने वाले लिंक",
     "tabsAccess": "विंडो के टैब की सूची",
-    "revoke": "पृष्ठ की अनुमति हटाएँ"
+    "revoke": "पृष्ठ की अनुमति हटाएँ",
+    "rememberAccess": "फिर जुड़ने पर सभी साइटों के लिए चुनी गई अनुमतियाँ बहाल करें"
   },
   "id": {
     "language": "Bahasa",
@@ -1068,14 +1081,15 @@ const languages = {
     "receiving": "Mengunduh",
     "checkingFile": "Memeriksa",
     "saving": "Menyimpan",
-    "access": "Izin sesi",
+    "access": "Akses halaman",
     "scopeWarning": "Untuk semua klien terhubung. Tautan dapat memicu tindakan.",
     "everySite": "Semua situs",
     "readAccess": "Baca teks dan struktur",
     "captureAccess": "Tangkapan layar",
     "linksAccess": "Tautan terlihat di situs",
     "tabsAccess": "Daftar tab jendela",
-    "revoke": "Cabut akses halaman"
+    "revoke": "Cabut akses halaman",
+    "rememberAccess": "Pulihkan izin terpilih untuk semua situs saat terhubung kembali"
   },
   "tr": {
     "language": "Dil",
@@ -1145,14 +1159,15 @@ const languages = {
     "receiving": "İndiriliyor",
     "checkingFile": "Doğrulanıyor",
     "saving": "Kaydediliyor",
-    "access": "Oturum izinleri",
+    "access": "Sayfa erişimi",
     "scopeWarning": "Tüm bağlı istemciler için. Bağlantılar işlem başlatabilir.",
     "everySite": "Tüm siteler",
     "readAccess": "Metni ve yapıyı oku",
     "captureAccess": "Ekran görüntüleri",
     "linksAccess": "Sitedeki görünür bağlantılar",
     "tabsAccess": "Pencerenin sekmeleri",
-    "revoke": "Sayfa erişimini kaldır"
+    "revoke": "Sayfa erişimini kaldır",
+    "rememberAccess": "Yeniden bağlanınca tüm siteler için seçilen izinleri geri yükle"
   }
 };
 const languageNames={

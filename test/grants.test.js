@@ -2,7 +2,7 @@ const {test}=require("node:test");
 const assert=require("node:assert/strict");
 const vm=require("node:vm");
 const fs=require("node:fs");
-const run=vm.runInNewContext(fs.readFileSync("extension/grants.js","utf8")+"\n({changeGrant,hasGrant,grants,visibleLink})",
+const run=vm.runInNewContext(fs.readFileSync("extension/grants.js","utf8")+"\n({changeGrant,hasGrant,grants,visibleLink,globalSelection})",
  {URL,safeUrl:s=>new URL(s),location:{href:"https://a.com/orders",origin:"https://a.com"},
  document:{querySelectorAll:()=>[{href:"https://a.com/orders/2",closest:()=>false,checkVisibility:()=>true,getClientRects:()=>[1]}]}});
 test("origin and global grants isolate privileged actions",()=>{
@@ -23,4 +23,10 @@ test("origin and global grants isolate privileged actions",()=>{
  for(const tool of ["click","fill","upload_file","press_key","history","tabs_close","download","console_logs","dialog"])assert(!hasGrant(msg(tool)));
  grants.clear();
  assert(!hasGrant(msg("read_page")));
+});
+
+test("restore only known global permissions once",()=>{
+ for(const value of [undefined,null,true,"read",{tabs:true},["click","download","https://a.com"]])
+   assert.deepEqual(Array.from(run.globalSelection(value)),[]);
+ assert.deepEqual(Array.from(run.globalSelection(["tabs","read","read","fill",null])),["read","tabs"]);
 });
