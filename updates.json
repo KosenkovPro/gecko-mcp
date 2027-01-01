@@ -3,9 +3,9 @@
     "gecko-mcp@kosenkov.pro": {
       "updates": [
         {
-          "version": "0.3.6",
-          "update_link": "https://github.com/KosenkovPro/gecko-mcp/releases/download/v0.3.6/gecko-mcp.xpi",
-          "update_hash": "sha256:b2dede9d0f883e70fe61f8d1dd020078d8d1c40e19407f6462d3b185e3614398",
+          "version": "0.3.7",
+          "update_link": "https://github.com/KosenkovPro/gecko-mcp/releases/download/v0.3.7/gecko-mcp.xpi",
+          "update_hash": "sha256:2d90890c9c475dff5ee204fa3862dc6cf3b6dd192ca885bdf0d025790775476d",
           "applications": {
             "gecko": {
               "strict_min_version": "142.0"
