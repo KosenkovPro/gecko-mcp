@@ -5,7 +5,9 @@ GECKO MCP 0.3 | Firefox & LibreWolf 142+ | English / Русский
 3. Configure the local MCP client using option 2 in the launcher.
 4. Start the client. The server registers the helper automatically.
 5. Press Alt+M and select Firefox (8978) or LibreWolf (8977).
-   Allow Native Messaging on first use. Close the sidebar after ON.
+   Allow Native Messaging on first use. After ON, enable Reconnect on startup if desired.
+6. Optionally remember free Sketchfab GLB permission. Check Diagnostics.
+   Disconnect clears both choices. Sketchfab requires a separate sign-in.
 
 ChatGPT without copying JSON (experimental)
 Open an existing chatgpt.com conversation. Click Link current ChatGPT
@@ -36,7 +38,9 @@ Don't give the pairing key or OpenAI key to a chat. See SECURITY.md.
 2. Для локального MCP выберите пункт 2 в программе запуска и настройте клиент.
 3. Запустите клиент. Сервер сам зарегистрирует помощник.
 4. Нажмите Alt+M и выберите Firefox (8978) или LibreWolf (8977).
-   При первом подключении разрешите связь с помощником. После ON панель можно закрыть.
+   При первом подключении разрешите связь с помощником. После ON можно включить «Подключаться при запуске».
+5. При желании запомните разрешение Sketchfab · GLB. Откройте «Диагностика».
+   Кнопка «Отключить» сбросит обе настройки. На Sketchfab нужен отдельный вход.
 
 Без копирования JSON откройте существующую беседу chatgpt.com.
 Выберите Link current ChatGPT conversation и Insert instructions in ChatGPT.
