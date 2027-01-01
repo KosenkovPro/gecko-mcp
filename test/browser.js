@@ -1,3 +1,4 @@
+process.env.MOZ_REMOTE_ALLOW_SYSTEM_ACCESS="1";
 const assert = require("node:assert/strict");
 const { once } = require("node:events");
 const http = require("node:http");
@@ -62,6 +63,30 @@ withClient(async ({ key, port, call }) => {
   await once(storage, "listening");
   const site = http
     .createServer((req, res) => {
+      if(req.url==="/big.glb" || req.url==="/slow.glb"){
+        const bytes=501*1024*1024;
+        const header=Buffer.from(glb);
+        header.writeUInt32LE(bytes,8);
+        res.writeHead(200,{"Content-Type":"model/gltf-binary","Content-Length":bytes});
+        res.write(header);
+        const info=Buffer.alloc(8);
+        info.writeUInt32LE(bytes-header.length-8,0);
+        info.write("BIN",4);
+        res.write(info);
+        let remain=bytes-header.length-8;
+        const data=Buffer.alloc(256*1024);
+        function pump(){
+          if(res.destroyed)return;
+          if(!remain)return res.end();
+          const block=data.subarray(0,remain);
+          remain-=block.length;
+          const ready=res.write(block);
+          if(req.url==="/slow.glb")setTimeout(pump,100);
+          else if(!ready)res.once("drain",pump);
+          else setImmediate(pump);
+        }
+        pump();return;
+      }
       if(req.url==="/redirect.glb")return res.writeHead(302,{Location:"/ok.glb"}).end();
       if(req.url.endsWith(".glb") && !req.url.startsWith("/file/")){
         if(req.headers.cookie)return res.writeHead(403).end();
@@ -99,7 +124,7 @@ withClient(async ({ key, port, call }) => {
           "fixture=active; HttpOnly; SameSite=Lax; Path=/",
         );
       res.setHeader("Content-Type", "text/html");
-      res.end(`<!doctype html><title>Fixture</title><h1>Local test</h1>
+      res.end(`<!doctype html><title>Fixture</title><h1>Local test</h1><a href="/next">Next order</a>
       <input id="q" aria-label="Search"><input type="file" id="file" onchange="document.querySelector('h1').innerText=this.files[0].name">
       <select id="s"><option>A</option><option>B</option></select>
       <button id="b" onclick="document.querySelector('h1').innerText=document.querySelector('#q').value+document.querySelector('#s').value;console.log('clicked');fetch('/ping')">Go</button>
@@ -149,9 +174,28 @@ withClient(async ({ key, port, call }) => {
     files["panel.js"] +
       `
     (async()=>{
+    if(!location.hash){
+      const initial=renderTransfer;
+      renderTransfer=state=>{
+        initial(state);
+        if(state?.phase==="receiving" && state.total===501*1024*1024 &&
+           state.rate>0 && state.eta>0 && !window.cancelTest){
+          window.cancelTest=true;
+          ui("cancelFile").click();
+        }
+      };
+    }
     const watchReviews = () => {
       const approve = () => {
         if(ui("review").hidden) return;
+        if(pending.tool==="read_page" && !bg.readTest){
+          bg.readTest=true;
+          ui("access").open=true;
+          setTimeout(()=>{
+            if(ui("scope").value===new URL(pending.expected).origin)ui("readAccess").click();
+          },250);
+          return;
+        }
         if(pending.tool==="download"){
           if(pending.args.url.endsWith("/grant.glb") && !ui("grant").hidden)return ui("sessionSite").click();
           if(pending.args.url.endsWith("/deny.exe"))ui("allSites").click();
@@ -279,13 +323,39 @@ withClient(async ({ key, port, call }) => {
           }
         }
       }
+      assert.match((await run("read_page",t)).text,/Local test/);
+      assert.match((await download("big.glb")).content[0].text,/500 MiB/);
+      console.log("ok default limit and per-origin grant");
       assert.match((await download("fake.glb")).content[0].text,/signature mismatch/);
       assert.equal((await download("redirect.glb")).isError,true);
       console.log("ok site permission, executable review, spoof and redirect rejection");
       const contexts = async () => (await send("browsingContext.getTree")).contexts;
       const panel = (await contexts()).find(c=>c.url.endsWith("/panel.html"));
       assert(panel);
+      const evaluate=async expression=>(await send("script.evaluate",{expression,target:{context:panel.context},awaitPromise:true})).result.value;
+      assert(await evaluate("ui('readAccess').checked"));
+      await evaluate("ui('scope').value='*';renderAccess();ui('captureAccess').click();true");
+      await delay(250);
+      await evaluate("ui('linksAccess').click();true");
+      await delay(250);
+      assert(await evaluate("ui('limit').value='custom';ui('limit').dispatchEvent(new Event('change'));ui('customLimit').value=650;ui('limitForm').requestSubmit();true"));
+      await delay(300);
+      assert.equal(await evaluate("readLimit()"),650);
+      assert.match((await download("slow.glb")).content[0].text,/cancel/i);
+      await evaluate("ui('limit').value='0';ui('limit').dispatchEvent(new Event('change'));true");
+      await delay(300);
+      assert.equal(await evaluate("readLimit()"),0);
+      console.log("ok custom limit, progress, cancel and unlimited");
+      if(process.env.LARGE_TRANSFER){
+        const big=await run("download",{tabId,url:url+"big.glb"});
+        assert.equal(fs.statSync(path.join(downloads,big.filename)).size,501*1024*1024);
+        console.log("ok 501 MiB download",profile);
+      }
       await send("browsingContext.close",{context:panel.context});
+      assert.match((await run("read_page",t)).text,/Local test/);
+      assert((await run("snapshot",t)).some(n=>n.href===url+"next"));
+      assert.match(await run("screenshot",t),/^iVBOR/);
+      console.log("ok site and global permissions with closed panel");
       const request = {url:"https://sketchfab.com/3d-models/tree-" + "a".repeat(32)};
       const saved = await run("download_model", request);
       assert.equal(saved.state, "complete");
@@ -306,6 +376,10 @@ withClient(async ({ key, port, call }) => {
       assert.match(broken.content[0].text, /incomplete GLB/);
       assert(!(await contexts()).some(c=>c.url.endsWith("/panel.html")));
       console.log("ok downloads completed with panel unloaded");
+      await run("navigate",{tabId,url:url+"next"});
+      await delay(300);
+      assert((await run("read_page",t)).url===url+"next");
+      console.log("ok same-origin navigation without panel");
       assert.equal((await run("tabs_list", {})).find(x => x.active).id, tabId);
       assert((await contexts()).some(c=>c.url.endsWith("/panel.html")));
       console.log("ok restored pending approval on reopen");
@@ -350,7 +424,7 @@ withClient(async ({ key, port, call }) => {
       assert(link);
       await run("click", { tabId, selector: link.selector });
       const file = path.join(downloads, "triangle.gltf");
-      for (let i = 0; i < 100; i++) {
+      for (let i = 0; i < 300; i++) {
         if (
           fs.existsSync(file) &&
           fs.statSync(file).size === Buffer.byteLength(model)

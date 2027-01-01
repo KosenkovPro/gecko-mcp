@@ -42,7 +42,11 @@ for(const id of ["resume","rememberModels"])
   ui(id).onchange=()=>channel.postMessage({type:id,enabled:ui(id).checked});
 channel.onMessage.addListener(state=>{
   confirmAttachment();
+  if(!activeTransfer)renderTransfer(state.transfer);
+  if(state.transferOnly)return;
   lastState=state;
+  ui("access").hidden=!state.grants;
+  if(state.grants)refreshAccess(state);
   ui("resumeRow").hidden=state.elsewhere || !(state.savedPort || (state.paired && state.native));
   ui("resume").checked=!!state.savedPort;
   ui("rememberRow").hidden=!(state.paired && state.native && state.savedPort===state.port);
@@ -356,3 +360,84 @@ for (const id of ["instructions", "result"])
   ui(id).onclick = () => {
     if (ui(id).readOnly) ui(id).select();
   };
+let displayedTransfer, savedLimit=500;
+function renderTransfer(progress){
+  displayedTransfer=progress;
+  ui("progressBox").hidden=!progress;
+  if(!progress)return;
+  const {size,total,rate,eta,phase}=progress;
+  const mb=n=>(n/MiB).toFixed(1);
+  ui("phase").textContent=tr(phase);
+  if(total)ui("meter").value=size/total;
+  else ui("meter").removeAttribute("value");
+  const remaining=eta ? " · ~"+Math.floor(eta/60)+":"+String(eta%60).padStart(2,"0") : "";
+  ui("stats").textContent=mb(size)+(total?" / "+mb(total):"")+" MiB"+
+    (phase==="receiving"?" · "+mb(rate)+" MiB/s"+remaining:"");
+}
+ui("cancelFile").onclick=()=>{
+  if(activeTransfer)activeTransfer.controller.abort(Error("Download cancelled"));
+  else if(displayedTransfer)channel.postMessage({type:"cancelTransfer",id:displayedTransfer.id});
+};
+function showLimit(n){
+  savedLimit=n;
+  ui("limit").value=[100,500,1024,5120,0].includes(n)?String(n):"custom";
+  ui("limitForm").hidden=ui("limit").value!=="custom";
+  ui("customLimit").value=n || 500;
+  ui("limitHint").textContent="Sketchfab · HTTPS · "+(n?n+" MiB":tr("unlimited"));
+}
+async function setLimit(n){
+  if(!validLimit(n))return;
+  try {await browser.storage.local.set({limitMiB:n});showLimit(n);}
+  catch{showLimit(savedLimit);ui("limitHint").textContent="Storage error";}
+}
+ui("limit").onchange=()=>{
+  const value=ui("limit").value;
+  if(value==="custom"){ui("limitForm").hidden=false;ui("customLimit").focus();}
+  else setLimit(Number(value));
+};
+ui("limitForm").onsubmit=e=>{e.preventDefault();setLimit(ui("customLimit").valueAsNumber);};
+browser.storage.onChanged.addListener((changes,area)=>{
+  if(area==="local" && changes.limitMiB)readLimit().then(showLimit);
+});
+document.addEventListener("localechange",()=>{showLimit(savedLimit);renderTransfer(displayedTransfer);});
+readLimit().then(showLimit);
+let accessOrigin;
+const groups=["read","capture","links","tabs"];
+function renderAccess(){
+  const rules=new Map(lastState?.grants||[]);
+  const scope=ui("scope").value;
+  ui("tabsRow").hidden=scope!=="*";
+  for(const group of groups){
+    const box=ui(group+"Access");
+    box.disabled=!scope || (scope!=="*" && rules.get("*")?.includes(group));
+    box.checked=!!scope && (rules.get(scope)?.includes(group)||rules.get("*")?.includes(group)||false);
+  }
+  ui("accessList").textContent=[...rules].map(([key,list])=>
+    (key==="*"?tr("everySite"):key)+" · "+list.map(g=>tr(g+"Access")).join(", ")).join("\n");
+  ui("revokeAccess").disabled=!rules.size;
+}
+async function refreshAccess(state,reset=false){
+  const old=ui("scope").value;
+  let site;
+  try{
+    const url=state.review?.expected || (await browser.tabs.query({active:true,currentWindow:true}))[0]?.url;
+    site=safeUrl(url).origin;
+  }catch{}
+  if(lastState!==state)return;
+  const scopes=new Set([site,...state.grants.map(([s])=>s)].filter(s=>s && s!=="*"));
+  const options=[...scopes].map(s=>new Option(s,s));
+  if(!site)options.unshift(new Option("—",""));
+  options.push(new Option(tr("everySite"),"*"));
+  ui("scope").replaceChildren(...options);
+  if(!reset && accessOrigin===site && (old==="*"||scopes.has(old)))ui("scope").value=old;
+  else ui("scope").value=site||"";
+  accessOrigin=site;
+  renderAccess();
+}
+ui("access").ontoggle=()=>{if(ui("access").open && lastState?.grants)refreshAccess(lastState,true);};
+ui("scope").onchange=renderAccess;
+for(const group of groups)ui(group+"Access").onchange=e=>{
+  channel.postMessage({type:"access",scope:ui("scope").value,group,enabled:e.target.checked,id:pending?.id});
+};
+ui("revokeAccess").onclick=()=>channel.postMessage({type:"revokeAccess"});
+document.addEventListener("localechange",()=>{if(lastState?.grants)refreshAccess(lastState);});

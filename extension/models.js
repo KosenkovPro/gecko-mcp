@@ -1,5 +1,5 @@
 // Only the isolated, temporary model tab may initiate a transfer.
-const modelLimit = 100 * 1024 * 1024;
+
 const modelOrigin = "https://sketchfab.com";
 const modelHosts = ["https://sketchfab.com/*", "https://*.sketchfab.com/*",
   "https://*.amazonaws.com/*", "https://*.cloudfront.net/*"];
@@ -50,7 +50,7 @@ async function modelStep(tabId, uid, step, signal) {
     "Sketchfab: no GLB option. Check sign-in, license prompt and available formats.");
 }
 
-async function modelBlob(tabId, uid, signal) {
+async function modelResponse(tabId, uid, signal) {
   let link;
   const children = new Set();
   const child = tab => {
@@ -97,19 +97,7 @@ async function modelBlob(tabId, uid, signal) {
   const credentials = new URL(link).origin === modelOrigin ? "include" : "omit";
   const response = await fetch(link, {signal, credentials, cache:"no-store",redirect:"error"});
   if (!response.ok || !response.body) throw Error("Model download HTTP " + response.status);
-  if (+response.headers.get("content-length") > modelLimit) throw Error("GLB exceeds 100 MiB");
-  const reader = response.body.getReader();
-  const chunks = [];
-  let size = 0;
-  while (true) {
-    const {value, done} = await reader.read();
-    if (done) break;
-    size += value.length;
-    if (size > modelLimit) throw Error("GLB exceeds 100 MiB");
-    chunks.push(value);
-  }
-  const blob = new Blob(chunks, {type:"model/gltf-binary"});
-  return checkGLB(blob);
+  return response;
 }
 
 async function checkGLB(blob){
@@ -121,10 +109,10 @@ async function checkGLB(blob){
   return blob;
 }
 
-async function saveVerified(blob, filename, format, signal) {
+async function saveVerified(blob, filename, format, signal,t) {
   signal.throwIfAborted();
   const url = URL.createObjectURL(blob);
-  let id;
+  let id,previous=-1;
   try {
     id = await browser.downloads.download({
       url, filename, saveAs:false, conflictAction:"uniquify"
@@ -133,6 +121,7 @@ async function saveVerified(blob, filename, format, signal) {
       signal.throwIfAborted();
       const [item] = await browser.downloads.search({id});
       if (!item || item.state === "interrupted") throw Error("Download interrupted");
+      if(item.bytesReceived>previous){previous=item.bytesReceived;t.touch();}
       if (item.state === "complete") {
         if (!item.exists || item.fileSize !== blob.size) throw Error("Downloaded file missing or size mismatch");
         return { downloadId:id, state:item.state, filename:item.filename.split(/[\\/]/).pop(), bytes:item.fileSize, format };
@@ -150,18 +139,15 @@ async function saveVerified(blob, filename, format, signal) {
 async function downloadModel(message) {
   const {url} = message.args;
   const uid = new URL(url).pathname.replace(/\/$/, "").slice(-32);
-  const controller = message.controller = new AbortController();
-  const timer = setTimeout(()=>controller.abort(Error("GLB download timed out")),105000);
+  const t=activeTransfer || beginTransfer(message);
+  if(t.msg!==message)throw Error("A download is already running");
   let tab;
   try {
-    statusText("Opening Sketchfab · " + uid);
     tab = await browser.tabs.create({windowId, url, active:false});
-    const blob = await modelBlob(tab.id, uid, controller.signal);
-    statusText("Saving GLB…");
-    return await saveVerified(blob, "sketchfab-"+uid+".glb", "glb", controller.signal);
+    const response=await modelResponse(tab.id,uid,t.controller.signal);
+    return await receiveFile(response,t,"glb","sketchfab-"+uid+".glb");
   } finally {
-    clearTimeout(timer);
-    controller.abort();
+    endTransfer(t);
     if(tab) {
       const current = await browser.tabs.get(tab.id).catch(()=>null);
       if(current?.windowId === windowId && current.url.split("#")[0] === url)

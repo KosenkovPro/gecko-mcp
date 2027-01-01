@@ -31,7 +31,7 @@ module.exports = async function withClient(test) {
         JSON.stringify({ jsonrpc: "2.0", id: ++id, method, params }) + "\n",
       );
       const [line] = await once(lines, "line", {
-        signal: AbortSignal.timeout(15000),
+        signal: AbortSignal.timeout(process.env.LARGE_TRANSFER ? 180000 : 15000),
       });
       return JSON.parse(line).result;
     }

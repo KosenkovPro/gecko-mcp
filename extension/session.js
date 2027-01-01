@@ -64,8 +64,10 @@ function render(panel) {
   const own = !!socket && windowId === id;
   panel.postMessage({
     systemLanguage: own && paired ? systemLanguage : undefined,
+    transfer: own ? activeTransfer?.view : null,
     active: own, elsewhere: !!socket && !own,
     paired: own && paired, autoModels: own && autoModels,
+    grants:own && paired ? [...grants].map(([scope,groups])=>[scope,[...groups]]) : null,
     downloads: own && paired ? {allSites,session:[...sessionSites],trusted:[...trustedSites]} : null,
     native: own && nativeSession, savedPort, rememberGlb, retryCount,
     site: own && waiting ? candidate(pending)?.origin : null,
@@ -92,8 +94,10 @@ function clearReview(){
 function disconnect(reason,reconnect=false){
   const resume=reconnect && nativeSession && savedPort===portNumber;
   nativeSession=false;
+  activeTransfer?.controller.abort();
   socket?.close();
   socket = null;
+  grants.clear();
   resetSessionSites();
   paired = autoModels = false;
   clearReview();
@@ -190,6 +194,7 @@ function connect(port,secret,id,allowModels,restoring=false) {
         statusText("Connected · " + port + " · this window only");
         key = expectedProof = null;
       } else if (msg.cancel) {
+        if(activeTransfer?.msg.id===msg.cancel)activeTransfer.controller.abort();
         if (pending?.id === msg.cancel) { clearReview(); statusText("Cancelled or timed out"); }
       } else {
         try {
@@ -218,8 +223,29 @@ function reply(msg,result,error){
 
 async function executeCommand(msg,upload,file) {
   waiting=false;
+  if(!file && msg.tool==="download"){
+    file=candidate(msg);
+    msg.once=true;
+  }
+  if(file || msg.tool==="download_model"){
+    if(activeTransfer)return reply(msg,null,"A download is already running");
+    const ws=socket;
+    const t=beginTransfer(msg);
+    pending=null;
+    statusText("Running · "+msg.tool);
+    ws.send(JSON.stringify({transferring:msg.id}));
+    let result,error;
+    try{result=await (file?downloadChecked(msg,file):downloadModel(msg));}
+    catch(e){error=String(t.controller.signal.reason?.message==="Download stalled"?t.controller.signal.reason:e);}
+    finally{endTransfer(t);}
+    if(ws===socket && ws.readyState===WebSocket.OPEN){
+      ws.send(JSON.stringify({id:msg.id,result,error}));
+      if(!pending)statusText(error || "Completed · "+msg.tool);
+    }
+    return;
+  }
   statusText("Running · "+msg.tool);
-  try {reply(msg,file ? await downloadChecked(msg,file) : await runTool(msg,upload));}
+  try {reply(msg,await runTool(msg,upload));}
   catch(e){reply(msg,null,String(e));}
 }
 async function reviewCommand(msg) {
@@ -236,6 +262,12 @@ async function reviewCommand(msg) {
     const file = candidate(msg);
     if(file && allowedSite(file.origin))return executeCommand(msg,null,file);
     if(msg.tool==="download_model" && autoModels)return executeCommand(msg);
+    const approved=await permitted(msg);
+    if(pending!==msg)return;
+    if(approved && hasGrant(msg)){
+      msg.granted=true;
+      return executeCommand(msg);
+    }
     waiting=true;
     statusText("Review · "+msg.tool+" · Alt+M");
   } catch(e){reply(msg,null,String(e));}
@@ -267,19 +299,40 @@ browser.runtime.onConnect.addListener(panel=>{
       return disconnect("Disconnected");
     }
     if(!paired)return;
+    if(data.type==="revokeAccess"){
+      grants.clear();
+      return statusText(status);
+    }
+    if(data.type==="access"){
+      changeGrant(data.scope,data.group,data.enabled);
+      statusText(status);
+      const msg=pending;
+      if(data.enabled===true && msg && data.id===msg.id && waiting &&
+          groupFor(msg)===data.group && await permitted(msg) &&
+          pending===msg && waiting && hasGrant(msg)){
+        msg.granted=true;
+        return executeCommand(msg);
+      }
+      return;
+    }
     if(data.type==="resume" && nativeSession && data.enabled===true)
       return saveOptions(portNumber,false);
     if(data.type==="rememberModels" && nativeSession && savedPort===portNumber){
       if(data.enabled===true)autoModels=true;
       return saveOptions(portNumber,data.enabled===true);
     }
+    if(data.type==="cancelTransfer" && data.id===activeTransfer?.id && activeTransfer)
+      return activeTransfer.controller.abort(Error("Download cancelled"));
     if(data.type==="allSites"){
       allSites=data.enabled===true;
+      if(!allSites && activeTransfer?.msg.tool==="download" && !activeTransfer.msg.once &&
+          !allowedSite(safeUrl(activeTransfer.msg.args.url).origin))activeTransfer.controller.abort();
       statusText(status);
     }else if(data.type==="resetSites"){
-      resetSessionSites();
+      grants.clear();
+  resetSessionSites();
       trustedSites.clear();
-      if(pending?.tool==="download")pending.controller?.abort();
+      if(activeTransfer?.msg.tool==="download")activeTransfer.controller.abort();
       try { await browser.storage.local.remove("trustedSites"); statusText(status); }
       catch { statusText("Could not clear saved permissions on disk"); }
     }else if(data.type==="models"){

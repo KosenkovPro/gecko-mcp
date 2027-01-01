@@ -27,40 +27,19 @@ function candidate(msg){
   return {origin:u.origin,format};
 }
 async function downloadChecked(msg, {origin,format}){
-  const max = 100 * 1024 * 1024;
-  const controller = msg.controller = new AbortController();
-  const {signal} = controller;
-  const timer = setTimeout(()=>controller.abort(),105000);
+  const t=activeTransfer;
+  const signal=t.controller.signal;
   try {
     const response = await fetch(msg.args.url,{
       credentials:"omit", redirect:"error", cache:"no-store", referrerPolicy:"no-referrer", signal
     });
-    const [mime,signature] = formats.get(format);
+    const [mime] = formats.get(format);
     const type = response.headers.get("content-type")?.split(";")[0].trim().toLowerCase();
     if(response.status!==200 || !response.body || (type!==mime && type!=="application/octet-stream"))
       throw Error("Unexpected download response");
-    if(+response.headers.get("content-length")>max)throw Error("Download exceeds 100 MiB");
-    const reader = response.body.getReader();
-    const chunks = [];
-    let size = 0;
-    for(;;){
-      const {done,value} = await reader.read();
-      if(done)break;
-      size+=value.length;
-      if(size>max)throw Error("Download exceeds 100 MiB");
-      chunks.push(value);
-    }
-    const blob = new Blob(chunks,{type:mime});
-    const head = new Uint8Array(await blob.slice(0,12).arrayBuffer());
-    if(!signature.every((byte,i)=>head[i]===byte) ||
-      (format==="webp" && String.fromCharCode(...head.slice(8))!=="WEBP"))
-      throw Error("File signature mismatch");
-    if(format==="glb")await checkGLB(blob);
-    if(await target(msg.args.tabId)!==msg.expected || !allowedSite(origin) || pending!==msg)
-      throw Error("Download permission expired");
-    return await saveVerified(blob,"gecko-"+crypto.randomUUID()+"."+format,format,signal);
-  } finally {
-    clearTimeout(timer);
-    controller.abort();
-  }
+    return await receiveFile(response,t,format,"gecko-"+crypto.randomUUID()+"."+format,async()=>{
+      if(await target(msg.args.tabId)!==msg.expected || (!msg.once && !allowedSite(origin)) || activeTransfer!==t)
+        throw Error("Download permission expired");
+    });
+  } finally {endTransfer(t);}
 }

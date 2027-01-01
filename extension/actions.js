@@ -49,6 +49,7 @@ async function runTool(message, upload) {
   if (tabId && (await target(tabId)) !== expected)
     throw Error("Tab changed during review");
   if (pending !== message || !paired) throw Error("Action expired");
+  if(message.granted && !hasGrant(message))throw Error("Permission revoked");
   switch (tool) {
     case "tabs_list": {
       const tabs = await browser.tabs.query({ windowId });

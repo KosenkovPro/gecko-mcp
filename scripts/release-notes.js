@@ -25,6 +25,10 @@ ${rows.map(([os,cpu,target,start])=>"| "+os+" | "+cpu+" | [⬇ ZIP · "+target+"
 
 [Signed Firefox / LibreWolf extension · Подписанное расширение](${base}gecko-mcp.xpi)
 
+**New in v0.3.8** · Shared access to all MCP tools, per-site or global session permissions and disk-backed transfers with progress, cancellation and an adjustable limit (500 MiB by default). Update both the server and the extension.
+
+**Новое в v0.3.8** · Все инструменты MCP доступны в нескольких чатах. В Alt+M откройте «Доступ до отключения» для одного или всех сайтов. Лимит загрузки можно изменить или отключить. Появились прогресс, скорость, оставшееся время и отмена. Разрешения действуют для всех подключённых клиентов.
+
 Install the signed XPI and update the local server from the ZIP above. In Alt+M choose your browser, enable **Reconnect on startup**, then optionally remember free Sketchfab GLB downloads. **Diagnostics** shows the local connection and permissions. Sign in to Sketchfab separately. Disconnect clears both preferences.
 
 Установите подписанное расширение и обновите сервер из архива выше. В Alt+M выберите браузер, включите **Подключаться при запуске** и при необходимости запомните разрешение Sketchfab · GLB. Проверьте раздел **Диагностика**. Для скачивания нужен вход на Sketchfab. Кнопка **Отключить** сбрасывает обе настройки.

@@ -5,11 +5,17 @@ Open-source MCP server and browser extension for Firefox and LibreWolf. Give AI 
 
 Gecko MCP pairs one desktop browser window with a local stdio MCP client. The sidebar asks for approval by default. Use a separate browsing profile for testing.
 
-**Sketchfab.** Press Alt+M to open Gecko MCP. In the Sketchfab · GLB section, optionally allow free GLB downloads for this MCP session. Sign in at Sketchfab and connect your MCP client. You may close the sidebar after pairing. No extra key is needed. The experimental `download_model` tool accepts a public Sketchfab model page URL and checks the GLB header and final file size (100 MiB limit). Disconnect clears the option.
+**Sketchfab.** Press Alt+M to open Gecko MCP. In the Sketchfab · GLB section, optionally allow free GLB downloads for this MCP session. Sign in at Sketchfab and connect your MCP client. You may close the sidebar after pairing. No extra key is needed. The experimental `download_model` tool accepts a public Sketchfab model page URL and checks the GLB header and final file size (default limit 500 MiB). Disconnect clears the option.
 
 **Updates.** Install the signed XPI from Releases via about:addons. Browser-managed automatic updates still use the [GitHub feed](https://raw.githubusercontent.com/KosenkovPro/gecko-mcp/extension-updates/updates.json). Starting with v0.3.5, opening the sidebar also checks the feed. **Check** refreshes the status. When a newer version is available, **Update** downloads the XPI, verifies its SHA-256 and reveals it in Downloads. Drag it into the target browser and confirm installation, or use about:addons → gear → Install Add-on From File. The browser verifies the signature. The local server must be updated separately. Run node test/panel-updates.js for the live sidebar download test in a disposable browser profile.
 
 **Release maintainers.** Store Mozilla API credentials as Actions secrets `AMO_JWT_ISSUER` and `AMO_JWT_SECRET`. Run **Prepare signed extension update** on main for a new version. It submits the extension to Mozilla as unlisted and prepares a draft. If approval exceeds the timeout, download the signed XPI from the developer dashboard, run `node scripts/updates.js path/to/signed.xpi` and attach the resulting XPI and JSON manually. Publish a stable release after checking both assets. **Publish extension feed** verifies the release files and advances the extension-updates branch. Releases without an XPI leave the existing channel intact. The browser verifies the Mozilla signature at installation.
+
+## Session permissions and downloads
+
+Open **Alt+M → Session permissions**. Choose an exact origin or **All sites** for the paired window. Grant text and structure, screenshots or navigation separately. The optional tab list requires All sites. These permissions apply to every paired client and clear on disconnect. Use snapshot hrefs with navigate for visible same-origin links. Buttons, arbitrary clicks, form changes and other actions still require approval. Links can trigger side effects and redirects.
+
+**File size limit** applies to Sketchfab and checked direct HTTPS downloads. Choose 100 or 500 MiB, 1 or 5 GiB, a custom MiB value or Unlimited. The profile stores the choice for future transfers. A temporary file and the final copy may require twice the free space. Browser quota and the GLB 2.0 length field still apply. Save As is handled separately by the browser. The sidebar shows progress, speed, an estimate when possible and a cancel button. One transfer can run alongside queued commands. Idle transfers stop after two minutes. The server allows up to 24 hours for a transfer, subject to client timeouts.
 
 ## Reconnect after restart
 
@@ -91,8 +97,16 @@ Run `npm run package` to build the portable archives. The build downloads SHA-25
 
 Adapted from [KosenkovPro/librewolf-source at 2ec29b4](https://github.com/KosenkovPro/librewolf-source/tree/2ec29b4), specifically the MCP server and LibreWolf MCP Console. Distributed under [MPL 2.0](LICENSE).
 
+## Multiple MCP clients
+
+Start server.js in each trusted client with the same profile key and port. The first process owns the paired window. Other clients discover its tools and share that window, including authenticated tabs. Use separate tab IDs for independent tasks. Extension approvals still apply. The browser_task prompt queue belongs to the owner.
+
+Ordinary commands run one at a time in arrival order with a 30-second queue timeout and 120-second execution timeout. Up to seven relay calls can coexist alongside the browser. Cancellation is scoped to the caller. Disconnection drops queued work without replay. Check the browser before retrying an interrupted action.
+
+Update server.js, bridge.js and model-relay.js together. Once the updated owner starts, reconnect secondary MCP clients to refresh tools/list. Existing model-only owners expose only download_model. The standalone downloader still uses that protocol.
+
 ## Quick connect and download permissions
 
 The local server registers the helper for your account on startup at ports 8977 and 8978. Use a permanent folder. Restart the server after moving it. Set GECKO_MCP_NATIVE=0 to skip registration. Start the local MCP client, then choose Firefox (8978) or LibreWolf (8977) in Alt+M and approve Native Messaging on first use. Manual pairing remains available.
 
-Direct downloads require review by default. From a review, grant the exact HTTPS origin access for this connection or save it locally. The Downloads section also offers all sites for this connection and a reset button. Automatic downloads accept only PNG, JPEG, WebP and GLB up to 100 MiB without cookies or redirects. Other files use manual approval and Save As. Sketchfab has a separate session option.
+Direct downloads require review by default. From a review, grant the exact HTTPS origin access for this connection or save it locally. The Downloads section also offers all sites for this connection and a reset button. Automatic downloads accept only PNG, JPEG, WebP and GLB without cookies or redirects. Other files use manual approval and Save As. Sketchfab has a separate session option.

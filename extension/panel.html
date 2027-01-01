@@ -21,6 +21,17 @@
       <button id="stop" data-t="stop" hidden></button>
     </div>
     <label id="resumeRow" hidden><input type="checkbox" id="resume" autocomplete="off" /> <span data-t="resume"></span></label>
+    <details id="access" hidden>
+      <summary data-t="access"></summary>
+      <small data-t="scopeWarning"></small>
+      <select id="scope" dir="ltr" aria-label="Site"></select>
+      <label><input id="readAccess" type="checkbox"><span data-t="readAccess"></span></label>
+      <label><input id="captureAccess" type="checkbox"><span data-t="captureAccess"></span></label>
+      <label><input id="linksAccess" type="checkbox"><span data-t="linksAccess"></span></label>
+      <label id="tabsRow"><input id="tabsAccess" type="checkbox"><span data-t="tabsAccess"></span></label>
+      <small id="accessList"></small>
+      <button id="revokeAccess" data-t="revoke"></button>
+    </details>
     <section id="review" hidden>
       <h2 data-t="review"></h2>
       <strong id="name"></strong>
@@ -43,7 +54,26 @@
         <span id="modelLabel">Allow free GLB downloads without asking this session</span>
       </label>
       <label id="rememberRow" hidden><input type="checkbox" id="rememberModels" autocomplete="off" /> <span data-t="keepGlb"></span></label>
-      <small id="modelHint">Sign in on Sketchfab. No extra key. After connecting, close this panel if you like. Press Alt+M for approvals. Up to 100 MiB per file.</small>
+      <small id="modelHint">Sign in on Sketchfab. No extra key. After connecting, close this panel if you like. Press Alt+M for approvals.</small>
+    </section>
+    <section id="fileSettings">
+      <label for="limit" data-t="limit"></label>
+      <select id="limit">
+        <option value="100">100 MiB</option><option value="500" selected>500 MiB</option>
+        <option value="1024">1 GiB</option><option value="5120">5 GiB</option>
+        <option value="custom" data-t="custom"></option><option value="0" data-t="unlimited"></option>
+      </select>
+      <form id="limitForm" hidden>
+        <label>MiB <input id="customLimit" type="number" min="1" max="8589934591" required step="1"></label>
+        <button data-t="save"></button>
+      </form>
+      <small id="limitHint" role="status"></small>
+      <div id="progressBox" hidden>
+        <strong id="phase"></strong>
+        <progress id="meter" max="1"></progress>
+        <output id="stats" dir="ltr"></output>
+        <button id="cancelFile" type="button" data-t="cancelFile"></button>
+      </div>
     </section>
     <details id="diagnostics"><summary data-t="diagnostics"></summary>
       <div id="health" role="status"></div>
@@ -52,7 +82,7 @@
     <details id="moreDownloads" hidden><summary data-t="downloads"></summary>
     <section id="downloads" hidden>
       <strong id="dlTitle">Downloads · HTTPS</strong>
-      <p id="dlHint">PNG, JPEG, WebP and GLB up to 100 MiB, without cookies or redirects. Other files require review.</p>
+      <p id="dlHint">PNG, JPEG, WebP and GLB, without cookies or redirects. Other files require review.</p>
       <label><input id="allSites" type="checkbox" autocomplete="off" />
         <span id="dlAll">Allow these formats on all sites this session</span>
       </label>
@@ -103,6 +133,7 @@
       <button id="updateAction" type="button" disabled>Check</button>
     </div>
     <script src="page.js"></script>
+    <script src="transfer.js"></script>
     <script src="models.js"></script>
     <script src="actions.js"></script>
     <script src="tools.js"></script>

@@ -68,6 +68,9 @@ async function pageAction(name, args, expectedUrl, upload) {
       }
       return {
         role,
+        href:tag==="a" && typeof node.href==="string" && /^https?:/.test(node.href) &&
+          node.href.length<=4096 && new URL(node.href).origin===location.origin && !node.hasAttribute("download")
+          ?node.href.slice(0,4096):undefined,
         label: label.trim().slice(0, 200),
         selector: path.join(" > ").slice(0, 1024),
         disabled: node.matches(":disabled"),

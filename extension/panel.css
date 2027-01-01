@@ -152,3 +152,16 @@ details[open] summary {margin-bottom:10px}
 #resume,#rememberModels {width:auto;accent-color:#198565}
 #resumeRow {margin-block:8px;cursor:pointer}
 #health {white-space:pre-line;font-size:13px;margin-bottom:8px}
+#fileSettings {padding-block:12px;border-top:1px solid #8794ab55}
+#fileSettings>label {font-weight:600}
+#fileSettings select,#meter {width:100%;margin-block:6px}
+#limitForm {display:flex;align-items:baseline;gap:8px}
+#limitForm input {width:65%}
+#progressBox {margin-top:10px;padding:10px;border:1px solid #19856590;border-radius:9px}
+#stats {display:block;font-variant-numeric:tabular-nums;font-size:12px}
+#cancelFile {margin-top:8px;background:transparent;color:inherit}
+#access select {width:100%;margin-block:8px}
+#access label {display:flex;align-items:baseline;gap:7px;cursor:pointer}
+#access input {width:auto;accent-color:#198565}
+#accessList {white-space:pre-line;display:block;margin-block:8px}
+#revokeAccess {background:transparent;color:inherit}

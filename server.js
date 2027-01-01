@@ -28,6 +28,7 @@ const port = Number(process.env.GECKO_MCP_PORT || 8977);
 const relayOnlyRequested = process.env.GECKO_MCP_RELAY_ONLY === "1";
 if (!Number.isInteger(port) || port < 1024 || port > 65535) throw Error("Invalid port");
 let relayOnly = relayOnlyRequested;
+let available = relayOnly ? TOOLS.filter(t => t.name === "download_model") : TOOLS;
 let ready;
 const started = new Promise(resolve => { ready = resolve; });
 if (relayOnly) ready();
@@ -46,15 +47,27 @@ let connection = relayOnly ? require("./model-relay").client(key,port) : bridge(
     try { require("./gecko-mcp-native").install(); }
     catch(e) { console.error("Native quick connect setup failed:",e.code || e.name); }
   },
-  (port === 8977 || ["Firefox","LibreWolf"].includes(process.env.GECKO_MCP_PROFILE)) ? {
+  {
+    validators,
     validate: validators.get("download_model"),
-    busy() {
+    async busy() {
       relayOnly = true;
-      connection = require("./model-relay").client(key, port);
-      console.error("Gecko MCP sharing download_model on port " + port);
+      const relay = require("./model-relay");
+      connection = relay.client(key, port, true);
+      try {
+        const names = await connection.call(Symbol("discover"), null, {});
+        available = TOOLS.filter(tool => names.includes(tool.name));
+      } catch (error) {
+        available = [];
+        if (/Unexpected server response: 40[13]/.test(error.message)) {
+          connection = relay.client(key, port);
+          available = TOOLS.filter(t => t.name === "download_model");
+          console.error("Legacy owner on port " + port + " supports only download_model");
+        } else console.error("Gecko MCP discovery failed:", error.message);
+      }
       ready();
     },
-  } : undefined,
+  },
 );
 const PROTOCOL_VERSIONS = [
   "2025-11-25",
@@ -111,7 +124,7 @@ async function handleRequest(message) {
       return;
 
     case "tools/list":
-      sendResult(id, { tools: relayOnly ? TOOLS.filter(t=>t.name==="download_model") : TOOLS });
+      sendResult(id, { tools: available });
       return;
 
     case "tools/call": {
@@ -120,7 +133,7 @@ async function handleRequest(message) {
 
       try {
         const validate = validators.get(name);
-        if (!validate || !validate(args))
+        if (!available.some(tool => tool.name === name) || !validate || !validate(args))
           throw Error("Unknown tool or invalid arguments");
         const result = await connection.call(id, name, args);
         if (name === "screenshot") {

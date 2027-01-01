@@ -56,7 +56,8 @@ function bridge(key, port, onPrompt, onListening, shared) {
     maxPayload: 12 * 1024 * 1024,
     verifyClient: ({ origin, req }) =>
       req.headers.host === host + ":" + port &&
-      ((shared && !origin && req.headers["x-gecko-model"] === "1") || /^moz-extension:\/\/[a-f0-9-]+$/i.test(origin)),
+      ((shared && origin === undefined && (req.headers["x-gecko-model"] === "1" ||
+        (shared.validators && /^[a-f0-9]{64}$/.test(req.headers["x-gecko-relay"])))) || /^moz-extension:\/\/[a-f0-9-]+$/i.test(origin)),
   });
   if (shared) wss.on("error", error => {
     if (error.code !== "EADDRINUSE") throw error;
@@ -66,7 +67,16 @@ function bridge(key, port, onPrompt, onListening, shared) {
   wss.on("listening", () =>
     console.error("Gecko MCP listening on " + host + ":" + port),
   );
-  let peer, job;
+  let peer, job, transfer;
+  const queue = [];
+  function dispatch() {
+    if (job || !queue.length || peer?.readyState !== WebSocket.OPEN) return;
+    job = queue.shift();
+    clearTimeout(job.timer);
+    const { id, token, tool, args } = job;
+    job.timer = setTimeout(() => cancel(id), 120000);
+    peer.send(JSON.stringify({ id: token, tool, args }));
+  }
   const mac = (data) =>
     createHmac("sha256", Buffer.from(key, "hex")).update(data).digest();
   function finish(error, value) {
@@ -76,18 +86,37 @@ function bridge(key, port, onPrompt, onListening, shared) {
     job = null;
     if (error) reject(Error(String(error)));
     else resolve(value);
+    dispatch();
+  }
+  function finishTransfer(error,value){
+    const t=transfer;
+    transfer=null;
+    clearTimeout(t.timer);
+    if(error)t.reject(Error(error));else t.resolve(value);
   }
   function cancel(id) {
-    if (job && job.id === id) {
+    if(transfer && transfer.id===id){
+      peer?.send(JSON.stringify({cancel:transfer.token}));
+      finishTransfer("Download cancelled or timed out");
+      return;
+    }
+    const index = queue.findIndex(entry => entry.id === id);
+    if (index >= 0) {
+      const [entry] = queue.splice(index, 1);
+      clearTimeout(entry.timer);
+      entry.reject(Error("Queued request cancelled or timed out"));
+    } else if (job && job.id === id) {
       peer?.send(JSON.stringify({ cancel: job.token }));
       finish("Request cancelled or timed out");
     }
   }
   wss.on("connection", (socket, req) => {
     socket.on("error", () => socket.terminate());
-    if (shared && !req.headers.origin && req.headers["x-gecko-model"] === "1") {
+    if (shared && req.headers.origin === undefined) {
       if (wss.clients.size > 8) return socket.close(1008, "Busy");
-      return require("./model-relay").serve(socket,key,shared.validate,call,cancel);
+      const token = req.headers["x-gecko-relay"];
+      const session = token && shared.validators ? {token, validators: shared.validators} : undefined;
+      return require("./model-relay").serve(socket,key,shared.validate,call,cancel,session);
     }
     if (peer || wss.clients.size > 8) return socket.close(1008, "Busy");
     const challenge = randomBytes(32).toString("hex");
@@ -96,7 +125,12 @@ function bridge(key, port, onPrompt, onListening, shared) {
       clearTimeout(timer);
       if (socket === peer) {
         peer = null;
+        if(transfer)finishTransfer("Browser disconnected");
         finish("Browser disconnected");
+        for (const entry of queue.splice(0)) {
+          clearTimeout(entry.timer);
+          entry.reject(Error("Browser disconnected"));
+        }
       }
     });
     // Send only a language hint, without the region.
@@ -124,6 +158,15 @@ function bridge(key, port, onPrompt, onListening, shared) {
           return;
         }
         if (typeof msg.prompt === "string") onPrompt(msg.prompt.slice(0, 8000));
+        else if(job && !transfer && msg.transferring===job.token && ["download","download_model"].includes(job.tool)){
+          transfer=job;
+          job=null;
+          clearTimeout(transfer.timer);
+          const id=transfer.id;
+          transfer.timer=setTimeout(()=>cancel(id),86400000);
+          dispatch();
+        }
+        else if(transfer && msg.id===transfer.token)finishTransfer(msg.error,msg.result);
         else if (job && msg.id === job.token) finish(msg.error, msg.result);
       } catch {
         socket.close(1008, "Invalid message");
@@ -133,17 +176,15 @@ function bridge(key, port, onPrompt, onListening, shared) {
   function call(id, tool, args) {
     if (!peer || peer.readyState !== WebSocket.OPEN)
       throw Error("Open Gecko MCP sidebar and pair");
-    if (job) throw Error("Another action is awaiting approval");
+    if (transfer?.id === id || job?.id === id || queue.some(entry => entry.id === id))
+      throw Error("Duplicate active request ID");
+    if (queue.length >= 16) throw Error("Browser queue full");
     return new Promise((resolve, reject) => {
-      const token = randomUUID();
-      job = {
-        id,
-        token,
-        resolve,
-        reject,
-        timer: setTimeout(() => cancel(id), 120000),
-      };
-      peer.send(JSON.stringify({ id: token, tool, args }));
+      queue.push({
+        id, token: randomUUID(), tool, args, resolve, reject,
+        timer: setTimeout(() => cancel(id), 30000),
+      });
+      dispatch();
     });
   }
   return {

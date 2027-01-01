@@ -79,13 +79,13 @@ test("exclusive session, reply correlation, cancellation, disconnect", () =>
   }));
 
 for (const profile of ["Firefox", "LibreWolf"])
-test(profile + " shares only download_model with another MCP client", async () => {
+test(profile + " shares all tools with another MCP client", async () => {
   const {spawn}=require("node:child_process");
   const {createInterface}=require("node:readline");
   const prev=process.env.GECKO_MCP_PROFILE;
   process.env.GECKO_MCP_PROFILE=profile;
   try {
-    await withClient(async ({port,key})=>{
+    await withClient(async ({port,key,call})=>{
       const ws=await pair(port,key);
       const child=spawn(process.execPath,[serverFile],{windowsHide:true,env:{
         ...process.env,GECKO_MCP_PORT:String(port),GECKO_MCP_KEY:key
@@ -98,7 +98,7 @@ test(profile + " shares only download_model with another MCP client", async () =
       };
       try {
         assert.ok((await rpc("initialize")).serverInfo);
-        assert.deepEqual((await rpc("tools/list")).tools.map(t=>t.name),["download_model"]);
+        assert.deepEqual((await rpc("tools/list")).tools,require("../extension/tools"));
         const args={url:"https://sketchfab.com/3d-models/"+"a".repeat(32),format:"glb"};
         const cmd=rpc("tools/call",{name:"download_model",arguments:args});
         const req=await next(ws);
@@ -106,7 +106,20 @@ test(profile + " shares only download_model with another MCP client", async () =
         assert.deepEqual(req.args,args);
         ws.send(JSON.stringify({id:req.id,result:{state:"complete"}}));
         assert.equal(JSON.parse((await cmd).content[0].text).state,"complete");
-        assert.ok((await rpc("tools/call",{name:"tabs_list",arguments:{}})).isError);
+        const primary=call("tabs_list",{});
+        const list=await next(ws);
+        const secondary=rpc("tools/call",{name:"screenshot",arguments:{tabId:12}});
+        const screen=await (async()=>{
+          await new Promise(resolve=>setTimeout(resolve,80));
+          ws.send(JSON.stringify({id:list.id,result:[12]}));
+          return next(ws);
+        })();
+        assert.deepEqual(JSON.parse((await primary).content[0].text),[12]);
+        assert.equal(screen.tool,"screenshot");
+        const data="a".repeat(256*1024);
+        ws.send(JSON.stringify({id:screen.id,result:data}));
+        assert.deepEqual((await secondary).content[0],{type:"image",mimeType:"image/png",data});
+        assert.ok((await rpc("tools/call",{name:"tabs_list",arguments:{extra:1}})).isError);
         const wrong=require("../model-relay").client("0".repeat(64),port);
         await assert.rejects(wrong.call(1,"download_model",args),/disconnected/);
         const cli=spawn(process.execPath,[cliFile,profile,args.url+"?utm_source=test"],{
@@ -127,6 +140,79 @@ test(profile + " shares only download_model with another MCP client", async () =
     });
   } finally { if(prev===undefined)delete process.env.GECKO_MCP_PROFILE;else process.env.GECKO_MCP_PROFILE=prev; }
 });
+
+test("every registered tool round-trips through the relay to a simulated browser", () =>
+  withClient(async ({key,port})=>{
+    const ws=await pair(port,key);
+    const client=require("../model-relay").client(key,port,true);
+    try {
+      const tools=require("../extension/tools");
+      assert.deepEqual(await client.call(0,null,{}),tools.map(tool=>tool.name));
+      for(const {name,inputSchema} of tools) {
+        const args={};
+        for(const field of inputSchema.required) {
+          const schema=inputSchema.properties[field];
+          args[field]=schema.enum?.[0] ?? (schema.type==="integer" ? 1 : "example");
+        }
+        if("url" in args) args.url=name==="download_model"
+          ? "https://sketchfab.com/3d-models/"+"b".repeat(32) : "https://example.org/";
+        if(name==="fill") args.value="Я".repeat(16000);
+        const result=client.call(5,name,args);
+        const cmd=await next(ws);
+        assert.equal(cmd.tool,name);
+        assert.deepEqual(cmd.args,args);
+        ws.send(JSON.stringify({id:cmd.id,result:name}));
+        assert.equal(await result,name);
+      }
+    } finally {client.close();ws.close();}
+  }));
+
+test("two relays isolate identical IDs, reject invalid inputs and clear queue on disconnect", () =>
+  withClient(async ({key,port})=>{
+    const ws=await pair(port,key);
+    const relay=require("../model-relay");
+    const a=relay.client(key,port,true), b=relay.client(key,port,true);
+    try {
+      await assert.rejects(relay.client("0".repeat(64),port,true).call(1,"tabs_list",{}),/disconnected/);
+      await assert.rejects(a.call(1,"navigate",{tabId:1,url:"file:///test"}),/disconnected/);
+      await assert.rejects(a.call(1,"evaluate",{}),/disconnected/);
+      const first=a.call(1,"read_page",{tabId:1});
+      const active=await next(ws);
+      assert.equal(active.tool,"read_page");
+      const queued=b.call(1,"tabs_list",{});
+      await new Promise(resolve=>setTimeout(resolve,80));
+      b.cancel(1);
+      await assert.rejects(queued,/disconnected/);
+      const other=b.call(1,"snapshot",{tabId:2});
+      const messages=[];
+      const both=new Promise(resolve=>{
+        const receive=data=>{
+          messages.push(JSON.parse(data));
+          if(messages.length===2) {
+            ws.off("message",receive);
+            resolve();
+          }
+        };
+        ws.on("message",receive);
+      });
+      a.cancel(1);
+      await assert.rejects(first,/disconnected/);
+      await Promise.race([both,once(AbortSignal.timeout(3000),"abort")]);
+      assert.equal(messages[0].cancel,active.id);
+      const cmd=messages[1];
+      assert.equal(cmd.tool,"snapshot");
+      ws.send(JSON.stringify({id:active.id,result:"stale"}));
+      ws.send(JSON.stringify({id:cmd.id,result:"second"}));
+      assert.equal(await other,"second");
+      const pending=a.call(2,"tabs_list",{});
+      await next(ws);
+      const waiting=b.call(2,"tabs_list",{});
+      await new Promise(resolve=>setTimeout(resolve,80));
+      const results=Promise.allSettled([pending,waiting]);
+      ws.close();
+      for(const entry of await results) assert.match(entry.reason.message,/Browser disconnected/);
+    } finally { a.close(); b.close(); ws.close(); }
+  }));
 
 test("waiting client resumes after late pairing and sends one download", async () => {
   const {spawn}=require("node:child_process");
@@ -158,3 +244,21 @@ test("waiting client resumes after late pairing and sends one download", async (
     });
   } finally { if(prev===undefined)delete process.env.GECKO_MCP_PROFILE;else process.env.GECKO_MCP_PROFILE=prev; }
 });
+test("an active transfer releases the command queue and has independent cancellation",()=>
+  withClient(async ({key,port})=>{
+    const ws=await pair(port,key);
+    const relay=require("../model-relay");
+    const a=relay.client(key,port,true), b=relay.client(key,port,true);
+    try{
+      const download=a.call(1,"download_model",{url:"https://sketchfab.com/3d-models/"+"a".repeat(32)});
+      const item=await next(ws);
+      ws.send(JSON.stringify({transferring:item.id}));
+      const read=b.call(1,"tabs_list",{});
+      const cmd=await next(ws);
+      a.cancel(1);
+      await assert.rejects(download,/disconnected/);
+      assert.equal((await next(ws)).cancel,item.id);
+      ws.send(JSON.stringify({id:cmd.id,result:[]}));
+      assert.deepEqual(await read,[]);
+    }finally{ws.close();a.close();b.close();}
+  }));

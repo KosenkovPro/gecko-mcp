@@ -22,7 +22,7 @@ const lines = createInterface({input:child.stdout});
 const send = (method,params,id) =>
   child.stdin.write(JSON.stringify({jsonrpc:"2.0",method,params,id})+"\n");
 process.exitCode = 1;
-const timeout = setTimeout(()=>child.kill(),135000 + wait);
+const timeout = setTimeout(()=>child.kill(),86610000 + wait);
 child.once("close",()=>clearTimeout(timeout));
 child.stdin.on("error",err=>console.error(err.message));
 const request = () => send("tools/call", {

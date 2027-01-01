@@ -27,7 +27,7 @@ const geckoTools = [
   tool("tabs_create", "Open a web page in the paired window.", { url }),
   tool("tabs_activate", "Activate a tab.", tab),
   tool("tabs_close", "Close a tab.", tab),
-  tool("navigate", "Open an HTTP(S) URL.", { tabId, url }),
+  tool("navigate", "Open an HTTP(S) URL. For session grants, use a visible same-origin link from snapshot.", { tabId, url }),
   tool("history", "Go back, forward or reload.", {
     tabId,
     action: choice("back", "forward", "reload"),
@@ -40,7 +40,7 @@ const geckoTools = [
   ),
   tool(
     "snapshot",
-    "DOM outline with roles, accessible labels and CSS selectors (up to 300 nodes).",
+    "DOM outline with roles, labels, same-origin hrefs and CSS selectors (up to 300 nodes).",
     tab,
     { selector },
   ),

@@ -46,8 +46,8 @@ function translate(){
   for(const [id,key] of Object.entries({modelLabel:"models",dlAll:"all",resetSites:"clear",
     dlScope:"site",sessionSite:"session",trustSite:"remember",reject:"reject",allow:"allow"}))
     ui(id).textContent=tr(key);
-  ui("modelHint").textContent=tr("login")+" · ≤ 100 MiB";
-  ui("dlTitle").textContent="HTTPS · ≤ 100 MiB";
+  ui("modelHint").textContent=tr("login");
+  ui("dlTitle").textContent="HTTPS";
   ui("dlHint").textContent="PNG · JPEG · WebP · GLB";
   ui("guide").href="https://github.com/KosenkovPro/gecko-mcp"+(lang==="ru"?"/blob/main/README.ru.md":"#download-and-use");
   for(const [id,port] of [["nativeFox",8978],["nativeWolf",8977]]){
