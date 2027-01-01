@@ -45,7 +45,9 @@ async function modelStep(tabId, uid, step, signal) {
     }
     await modelDelay(300);
   }
-  throw Error("Free GLB unavailable. Check Sketchfab login and download permissions.");
+  throw Error(step==="open" ?
+    "Sketchfab: no free download button. Check the model, sign-in and page loading." :
+    "Sketchfab: no GLB option. Check sign-in, license prompt and available formats.");
 }
 
 async function modelBlob(tabId, uid, signal) {

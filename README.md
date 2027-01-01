@@ -11,6 +11,12 @@ Gecko MCP pairs one desktop browser window with a local stdio MCP client. The si
 
 **Release maintainers.** Store Mozilla API credentials as Actions secrets `AMO_JWT_ISSUER` and `AMO_JWT_SECRET`. Run **Prepare signed extension update** on main for a new version. It submits the extension to Mozilla as unlisted and prepares a draft. If approval exceeds the timeout, download the signed XPI from the developer dashboard, run `node scripts/updates.js path/to/signed.xpi` and attach the resulting XPI and JSON manually. Publish a stable release after checking both assets. **Publish extension feed** verifies the release files and advances the extension-updates branch. Releases without an XPI leave the existing channel intact. The browser verifies the Mozilla signature at installation.
 
+## Reconnect after restart
+
+After quick connect, select **Reconnect on startup**. Optionally remember free Sketchfab GLB permission for this browser. The extension reconnects the first normal window on the same port, retries after a server restart and skips private windows. **Disconnect** clears both choices. Use **Diagnostics** to check the helper, bridge, pairing and GLB permission. Sketchfab sign-in is separate and may expire.
+
+Other MCP clients on the same machine with the same profile key can use `download_model` through the first server. To invoke it from a chat without a registered tool, use `node download-model.js Firefox "MODEL_URL" --wait` or substitute LibreWolf. This waits up to 90 seconds for pairing and does not retry a dispatched download.
+
 ## Download and use
 
 Choose **Language** at the top of the sidebar. System mode uses the OS locale reported by the v0.3.6 local server or an already authorized native helper. Unknown or unsupported locales fall back to English. A manual selection persists in the browser profile. Command names and diagnostic messages may remain in English.

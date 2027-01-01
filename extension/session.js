@@ -1,6 +1,54 @@
 // The sidebar only displays state and sends decisions. Closing it is not a disconnect.
 let socket, pending, paired = false, autoModels = false, waiting = false;
 let systemLanguage;
+let savedPort, rememberGlb=false, nativeSession=false, retryTimer, retryCount=0;
+let intendedWindow, generation=0, automatic=false;
+function stopRetry(){
+  clearTimeout(retryTimer);
+  generation++;
+  retryCount=0;
+}
+async function saveOptions(port,models){
+  stopRetry();
+  savedPort=port;
+  rememberGlb=!!port && models===true;
+  try {
+    await browser.storage.local.set({resumeMcp:port ? {port,models:rememberGlb} : null});
+    statusText(status);
+  } catch {
+    savedPort=undefined;
+    rememberGlb=false;
+    statusText("Could not save preferences");
+  }
+}
+function retry(){
+  if(!savedPort || socket)return;
+  clearTimeout(retryTimer);
+  const ticket=++generation;
+  retryTimer=setTimeout(async()=>{
+    if(ticket!==generation || socket || !savedPort)return;
+    const wins=await browser.windows.getAll({windowTypes:["normal"]}).catch(()=>[]);
+    const normal=wins.filter(w=>!w.incognito);
+    const win=intendedWindow==null ? normal[0] : normal.find(w=>w.id===intendedWindow);
+    if(ticket!==generation || socket || !savedPort)return;
+    if(!win){if(intendedWindow==null)retry();return;}
+    if(!await browser.permissions.contains({permissions:["nativeMessaging"]}))return;
+    if(ticket===generation && !socket && savedPort)
+      connect(savedPort,null,win.id,rememberGlb,true);
+  },Math.min(30000,500*2**Math.min(retryCount++,6)));
+}
+const optionsReady=browser.storage.local.get("resumeMcp").then(({resumeMcp:cfg})=>{
+  if([8977,8978].includes(cfg?.port)){
+    savedPort=cfg.port;
+    rememberGlb=cfg.models===true;
+    retry();
+  }
+}).catch(()=>{});
+browser.permissions.onRemoved.addListener(({permissions})=>{
+  if(!permissions?.includes("nativeMessaging"))return;
+  saveOptions(null,false);
+  if(nativeSession && socket)disconnect("Disconnected");
+});
 let status = "Disconnected", portNumber;
 const panels = new Map();
 const hex = (bytes) =>
@@ -19,6 +67,7 @@ function render(panel) {
     active: own, elsewhere: !!socket && !own,
     paired: own && paired, autoModels: own && autoModels,
     downloads: own && paired ? {allSites,session:[...sessionSites],trusted:[...trustedSites]} : null,
+    native: own && nativeSession, savedPort, rememberGlb, retryCount,
     site: own && waiting ? candidate(pending)?.origin : null,
     port: own ? portNumber : null,
     status: !socket || own ? status : "Connected in another window",
@@ -40,7 +89,9 @@ function clearReview(){
   pending = null;
   waiting = false;
 }
-function disconnect(reason){
+function disconnect(reason,reconnect=false){
+  const resume=reconnect && nativeSession && savedPort===portNumber;
+  nativeSession=false;
   socket?.close();
   socket = null;
   resetSessionSites();
@@ -48,28 +99,34 @@ function disconnect(reason){
   clearReview();
   requests.clear();
   browser.webRequest.onCompleted.removeListener(record);
+  if(resume)retry();
   statusText(reason);
   windowId = undefined;
 }
 browser.windows.onRemoved.addListener(id=>{
+  if(id===intendedWindow)stopRetry();
   if(id===windowId)disconnect("Paired window closed");
 });
-function connect(port,secret,id,allowModels) {
+function connect(port,secret,id,allowModels,restoring=false) {
   if(socket || !Number.isInteger(port) || port<1024 || port>65535 || (secret===null ? ![8977,8978].includes(port) : !/^[a-f0-9]{64}$/.test(secret))) return;
+  if(!restoring)stopRetry();
+  nativeSession=secret===null;
+  automatic=restoring;
+  intendedWindow=id;
   windowId=id;
   portNumber=port;
   autoModels=allowModels===true;
   const ws = (socket = new WebSocket("ws://127.0.0.1:" + port + "/bridge"));
   statusText("Connecting…");
   setTimeout(() => {
-    if (socket === ws && !paired) disconnect("Pairing timed out");
+    if (socket === ws && !paired) disconnect("Pairing timed out",true);
   }, 8000);
   let expectedProof;
   let nonce = hex(crypto.getRandomValues(new Uint8Array(32)));
   let challenge, key;
   ws.onclose = () => {
     if (ws === socket)
-      disconnect("Disconnected. Check the server, port and key.");
+      disconnect("Disconnected. Check the server, port and key.",true);
   };
   ws.onmessage = async (event) => {
     if (ws !== socket) return;
@@ -123,6 +180,8 @@ function connect(port,secret,id,allowModels) {
         if (ws !== socket || win.incognito) throw Error();
         windowId = win.id;
         paired = true;
+        retryCount=0;
+        if(!automatic && savedPort && (!nativeSession || savedPort!==port))saveOptions(null,false);
         if([8977,8978].includes(port))browser.storage.local.set({lastProfile:port}).catch(()=>{});
         browser.webRequest.onCompleted.addListener(record, {
           urls: ["http://*/*", "https://*/*"],
@@ -189,6 +248,7 @@ browser.runtime.onConnect.addListener(panel=>{
   panel.onDisconnect.addListener(()=>{closed=true;panels.delete(panel);});
   panel.onMessage.addListener(async data=>{
     if(data.type==="attach" && !panels.has(panel)){
+      await optionsReady;
       const win=await browser.windows.get(data.windowId).catch(()=>null);
       if(closed || !win || win.incognito || (panel.sender.tab && panel.sender.tab.windowId!==win.id))return;
       panels.set(panel,win.id);
@@ -197,11 +257,22 @@ browser.runtime.onConnect.addListener(panel=>{
     }
     const id=panels.get(panel);
     if(id===undefined || closed)return;
-    if(data.type==="native" && !socket)return connect(data.port,null,id,data.allowModels);
+    if(data.type==="resume" && !data.enabled && (!socket || id===windowId))
+      return saveOptions(null,false);
+    if(data.type==="native" && !socket)return connect(data.port,null,id,data.allowModels || (savedPort===data.port && rememberGlb));
     if(data.type==="connect" && !socket) return connect(data.port,data.secret,id,data.allowModels);
     if(!socket || id!==windowId)return;
-    if(data.type==="stop")return disconnect("Disconnected");
+    if(data.type==="stop"){
+      saveOptions(null,false);
+      return disconnect("Disconnected");
+    }
     if(!paired)return;
+    if(data.type==="resume" && nativeSession && data.enabled===true)
+      return saveOptions(portNumber,false);
+    if(data.type==="rememberModels" && nativeSession && savedPort===portNumber){
+      if(data.enabled===true)autoModels=true;
+      return saveOptions(portNumber,data.enabled===true);
+    }
     if(data.type==="allSites"){
       allSites=data.enabled===true;
       statusText(status);
@@ -213,6 +284,7 @@ browser.runtime.onConnect.addListener(panel=>{
       catch { statusText("Could not clear saved permissions on disk"); }
     }else if(data.type==="models"){
       autoModels=data.enabled===true;
+      if(!autoModels && rememberGlb)saveOptions(savedPort,false);
       statusText(status);
     }else if(data.type==="prompt"){
       socket.send(JSON.stringify({prompt:data.text}));

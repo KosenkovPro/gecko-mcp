@@ -21,15 +21,12 @@ ${rows.map(([os,cpu,target,start])=>"| "+os+" | "+cpu+" | [⬇ ZIP · "+target+"
 
 **Mac:** Apple menu → About This Mac. Choose Apple Silicon for a chip starting with M. **Windows:** Settings → System → About → System type. Windows ARM and 32-bit Windows are not included.
 
-## First use / Первый запуск
+## Gecko MCP v${version}
 
-1. Open Firefox or LibreWolf 142+ and enter \`about:debugging#/runtime/this-firefox\`.
-2. Click **Load Temporary Add-on** and select **gecko-mcp.zip** inside the extracted folder. Leave this inner ZIP intact. Repeat after restarting the browser.
-3. Press **Alt+M**. In an existing chat, choose **Link current ChatGPT conversation** and insert the instructions. Send the draft, click or drag the command link and review it. You send each reply. No API key or launcher is needed.
-4. For local Codex / Claude Code, run the launcher and choose **2**. For direct ChatGPT access choose **3**. This requires [Secure MCP Tunnel](https://developers.openai.com/api/docs/guides/secure-mcp-tunnels), a private tunnel, a runtime API key and workspace permission. A Pro subscription alone does not guarantee these.
+[Signed Firefox / LibreWolf extension · Подписанное расширение](${base}gecko-mcp.xpi)
 
-**По-русски:** откройте **START-HERE.txt**. Загрузите внутренний архив **gecko-mcp.zip** как временное дополнение. В существующей беседе ChatGPT нажмите **Alt+M → Link current ChatGPT conversation → Insert instructions in ChatGPT**. Отправьте черновик. Нажмите ссылку из ответа и проверьте действие в панели. Для этого режима туннель и ключи не нужны. Сообщения отправляете вы.
+Install the signed XPI and update the local server from the ZIP above. In Alt+M choose your browser, enable **Reconnect on startup**, then optionally remember free Sketchfab GLB downloads. **Diagnostics** shows the local connection and permissions. Sign in to Sketchfab separately. Disconnect clears both preferences.
 
-Unsigned portable packages. Use a separate profile. Review every action and any data you share. Chat links are experimental and depend on the web editor. The separate Secure MCP Tunnel mode requires your own credentials and was only tested offline.
+Установите подписанное расширение и обновите сервер из архива выше. В Alt+M выберите браузер, включите **Подключаться при запуске** и при необходимости запомните разрешение Sketchfab · GLB. Проверьте раздел **Диагностика**. Для скачивания нужен вход на Sketchfab. Кнопка **Отключить** сбрасывает обе настройки.
 
-[Русская инструкция](https://github.com/KosenkovPro/gecko-mcp/blob/v${version}/README.ru.md) · [Security](https://github.com/KosenkovPro/gecko-mcp/blob/v${version}/SECURITY.md) · [SHA-256](${base}SHA256SUMS.txt) · [Extension only / Только расширение](${base}gecko-mcp.zip)`);
+[Русская инструкция](https://github.com/KosenkovPro/gecko-mcp/blob/v${version}/README.ru.md) · [Security](https://github.com/KosenkovPro/gecko-mcp/blob/v${version}/SECURITY.md) · [SHA-256](${base}SHA256SUMS.txt)`);

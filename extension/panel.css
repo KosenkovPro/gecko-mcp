@@ -147,3 +147,8 @@ details[open] summary {margin-bottom:10px}
 #downloads,#prompt {margin:0;padding:0;border:none}
 
 #command,#instructions,#key,#port {direction:ltr}
+
+#modelOptions label[hidden]{display:none!important}
+#resume,#rememberModels {width:auto;accent-color:#198565}
+#resumeRow {margin-block:8px;cursor:pointer}
+#health {white-space:pre-line;font-size:13px;margin-bottom:8px}

@@ -25,7 +25,13 @@ try {
   process.exit(1);
 }
 const port = Number(process.env.GECKO_MCP_PORT || 8977);
-const connection = bridge(
+const relayOnlyRequested = process.env.GECKO_MCP_RELAY_ONLY === "1";
+if (!Number.isInteger(port) || port < 1024 || port > 65535) throw Error("Invalid port");
+let relayOnly = relayOnlyRequested;
+let ready;
+const started = new Promise(resolve => { ready = resolve; });
+if (relayOnly) ready();
+let connection = relayOnly ? require("./model-relay").client(key,port) : bridge(
   key,
   port,
   (text) => {
@@ -33,12 +39,22 @@ const connection = bridge(
     taskQueue.push(text);
   },
   () => {
+    ready();
     // A competing process that failed to bind must not replace the registered host.
     if (process.env.GECKO_MCP_KEY || ![8977,8978].includes(port) ||
         process.env.GECKO_MCP_NATIVE === "0") return;
     try { require("./gecko-mcp-native").install(); }
     catch(e) { console.error("Native quick connect setup failed:",e.code || e.name); }
   },
+  (port === 8977 || ["Firefox","LibreWolf"].includes(process.env.GECKO_MCP_PROFILE)) ? {
+    validate: validators.get("download_model"),
+    busy() {
+      relayOnly = true;
+      connection = require("./model-relay").client(key, port);
+      console.error("Gecko MCP sharing download_model on port " + port);
+      ready();
+    },
+  } : undefined,
 );
 const PROTOCOL_VERSIONS = [
   "2025-11-25",
@@ -65,6 +81,7 @@ function sendError(id, code, message) {
 
 /** Handles a message of the protocol of the agents. */
 async function handleRequest(message) {
+  await started;
   const { id, method, params } = message;
 
   if (id === undefined && method !== "notifications/cancelled") return;
@@ -94,7 +111,7 @@ async function handleRequest(message) {
       return;
 
     case "tools/list":
-      sendResult(id, { tools: TOOLS });
+      sendResult(id, { tools: relayOnly ? TOOLS.filter(t=>t.name==="download_model") : TOOLS });
       return;
 
     case "tools/call": {
@@ -116,11 +133,23 @@ async function handleRequest(message) {
           content: [{ type: "text", text: JSON.stringify(result, null, 2) }],
         });
       } catch (error) {
+        let detail = error.message;
+        if (name === "download_model") {
+          const profile = process.env.GECKO_MCP_PROFILE || (port === 8977 ? "LibreWolf" : "Gecko");
+          if (detail.includes("Open Gecko MCP sidebar and pair"))
+            detail = "Server running, browser not paired. Open Alt+M, connect " + profile +
+              " on port " + port + " and enable Sketchfab GLB for this session or approve the request.";
+          else if (relayOnly && /Unexpected server response: 40[13]|ECONNREFUSED/.test(detail))
+            detail = "Update or restart the local Gecko MCP server for " + profile +
+              " on port " + port + " and reconnect in Alt+M. " + detail;
+          else if (detail.includes("timed out"))
+            detail += ". Check Alt+M for a pending approval and Downloads before retrying.";
+        }
         sendResult(id, {
           content: [
             {
               type: "text",
-              text: `The browser could not do it: ${error.message}`,
+              text: `The browser could not do it: ${detail}`,
             },
           ],
           isError: true,

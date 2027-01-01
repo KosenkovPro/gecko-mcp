@@ -53,7 +53,11 @@ const languages = {
     "disconnected": "Disconnected",
     "helper": "Allow the local helper or use manual setup.",
     "keyLoaded": "Key loaded",
-    "checkChat": "Open an existing chat on chatgpt.com."
+    "checkChat": "Open an existing chat on chatgpt.com.",
+    "resume": "Reconnect on startup",
+    "keepGlb": "Remember free GLB permission for this browser",
+    "diagnostics": "Diagnostics",
+    "retrying": "Waiting for server"
   },
   "ru": {
     "language": "Язык",
@@ -109,7 +113,11 @@ const languages = {
     "disconnected": "Отключено",
     "helper": "Разрешите связь с помощником или выберите ручную настройку.",
     "keyLoaded": "Ключ загружен",
-    "checkChat": "Откройте существующий чат на chatgpt.com."
+    "checkChat": "Откройте существующий чат на chatgpt.com.",
+    "resume": "Подключаться при запуске",
+    "keepGlb": "Запомнить разрешение на бесплатные GLB для этого браузера",
+    "diagnostics": "Диагностика",
+    "retrying": "Ожидание сервера"
   },
   "zh-Hans": {
     "language": "语言",
@@ -165,7 +173,11 @@ const languages = {
     "disconnected": "已断开",
     "helper": "允许本地助手或手动设置。",
     "keyLoaded": "密钥已加载",
-    "checkChat": "在 chatgpt.com 打开已有对话。"
+    "checkChat": "在 chatgpt.com 打开已有对话。",
+    "resume": "启动时自动连接",
+    "keepGlb": "记住此浏览器的免费 GLB 下载权限",
+    "diagnostics": "诊断",
+    "retrying": "等待服务器"
   },
   "zh-Hant": {
     "language": "語言",
@@ -221,7 +233,11 @@ const languages = {
     "disconnected": "已中斷",
     "helper": "允許本機助手或手動設定。",
     "keyLoaded": "金鑰已載入",
-    "checkChat": "在 chatgpt.com 開啟現有對話。"
+    "checkChat": "在 chatgpt.com 開啟現有對話。",
+    "resume": "啟動時自動連線",
+    "keepGlb": "記住此瀏覽器的免費 GLB 下載權限",
+    "diagnostics": "診斷",
+    "retrying": "等待伺服器"
   },
   "es": {
     "language": "Idioma",
@@ -277,7 +293,11 @@ const languages = {
     "disconnected": "Desconectado",
     "helper": "Permite el asistente o configura manualmente.",
     "keyLoaded": "Clave cargada",
-    "checkChat": "Abre una conversación en chatgpt.com."
+    "checkChat": "Abre una conversación en chatgpt.com.",
+    "resume": "Reconectar al iniciar",
+    "keepGlb": "Recordar permiso para GLB gratuitos en este navegador",
+    "diagnostics": "Diagnóstico",
+    "retrying": "Esperando al servidor"
   },
   "fr": {
     "language": "Langue",
@@ -333,7 +353,11 @@ const languages = {
     "disconnected": "Déconnecté",
     "helper": "Autorisez l’assistant ou configurez manuellement.",
     "keyLoaded": "Clé chargée",
-    "checkChat": "Ouvrez une conversation sur chatgpt.com."
+    "checkChat": "Ouvrez une conversation sur chatgpt.com.",
+    "resume": "Reconnecter au démarrage",
+    "keepGlb": "Mémoriser l’autorisation des GLB gratuits pour ce navigateur",
+    "diagnostics": "Diagnostic",
+    "retrying": "En attente du serveur"
   },
   "de": {
     "language": "Sprache",
@@ -389,7 +413,11 @@ const languages = {
     "disconnected": "Getrennt",
     "helper": "Helfer zulassen oder manuell einrichten.",
     "keyLoaded": "Schlüssel geladen",
-    "checkChat": "Chat auf chatgpt.com öffnen."
+    "checkChat": "Chat auf chatgpt.com öffnen.",
+    "resume": "Beim Start verbinden",
+    "keepGlb": "Erlaubnis für kostenlose GLB in diesem Browser speichern",
+    "diagnostics": "Diagnose",
+    "retrying": "Warten auf den Server"
   },
   "pt": {
     "language": "Idioma",
@@ -445,7 +473,11 @@ const languages = {
     "disconnected": "Desconectado",
     "helper": "Permita o assistente ou configure manualmente.",
     "keyLoaded": "Chave carregada",
-    "checkChat": "Abra uma conversa em chatgpt.com."
+    "checkChat": "Abra uma conversa em chatgpt.com.",
+    "resume": "Reconectar ao iniciar",
+    "keepGlb": "Lembrar permissão para GLB gratuitos neste navegador",
+    "diagnostics": "Diagnóstico",
+    "retrying": "Aguardando servidor"
   },
   "it": {
     "language": "Lingua",
@@ -501,7 +533,11 @@ const languages = {
     "disconnected": "Disconnesso",
     "helper": "Consenti l’assistente o configura manualmente.",
     "keyLoaded": "Chiave caricata",
-    "checkChat": "Apri una conversazione su chatgpt.com."
+    "checkChat": "Apri una conversazione su chatgpt.com.",
+    "resume": "Riconnetti all’avvio",
+    "keepGlb": "Ricorda il permesso per i GLB gratuiti in questo browser",
+    "diagnostics": "Diagnostica",
+    "retrying": "In attesa del server"
   },
   "ja": {
     "language": "言語",
@@ -557,7 +593,11 @@ const languages = {
     "disconnected": "切断済み",
     "helper": "ヘルパーを許可するか手動で設定してください。",
     "keyLoaded": "キーを読み込みました",
-    "checkChat": "chatgpt.com の既存の会話を開いてください。"
+    "checkChat": "chatgpt.com の既存の会話を開いてください。",
+    "resume": "起動時に再接続",
+    "keepGlb": "このブラウザーで無料GLBの許可を記憶",
+    "diagnostics": "診断",
+    "retrying": "サーバーを待機中"
   },
   "ko": {
     "language": "언어",
@@ -613,7 +653,11 @@ const languages = {
     "disconnected": "연결 해제됨",
     "helper": "도우미를 허용하거나 직접 설정하세요.",
     "keyLoaded": "키 로드됨",
-    "checkChat": "chatgpt.com에서 기존 대화를 여세요."
+    "checkChat": "chatgpt.com에서 기존 대화를 여세요.",
+    "resume": "시작 시 다시 연결",
+    "keepGlb": "이 브라우저에서 무료 GLB 권한 저장",
+    "diagnostics": "진단",
+    "retrying": "서버 대기 중"
   },
   "ar": {
     "language": "اللغة",
@@ -669,7 +713,11 @@ const languages = {
     "disconnected": "غير متصل",
     "helper": "اسمح بالمساعد أو استخدم الإعداد اليدوي.",
     "keyLoaded": "تم تحميل المفتاح",
-    "checkChat": "افتح محادثة في chatgpt.com."
+    "checkChat": "افتح محادثة في chatgpt.com.",
+    "resume": "إعادة الاتصال عند التشغيل",
+    "keepGlb": "تذكّر إذن ملفات GLB المجانية لهذا المتصفح",
+    "diagnostics": "التشخيص",
+    "retrying": "بانتظار الخادم"
   },
   "hi": {
     "language": "भाषा",
@@ -725,7 +773,11 @@ const languages = {
     "disconnected": "कनेक्शन बंद है",
     "helper": "सहायक को अनुमति दें या मैन्युअल सेटअप करें।",
     "keyLoaded": "कुंजी लोड हुई",
-    "checkChat": "chatgpt.com पर मौजूदा चैट खोलें।"
+    "checkChat": "chatgpt.com पर मौजूदा चैट खोलें।",
+    "resume": "शुरू होने पर फिर जोड़ें",
+    "keepGlb": "इस ब्राउज़र के लिए मुफ़्त GLB की अनुमति याद रखें",
+    "diagnostics": "निदान",
+    "retrying": "सर्वर की प्रतीक्षा है"
   },
   "id": {
     "language": "Bahasa",
@@ -781,7 +833,11 @@ const languages = {
     "disconnected": "Terputus",
     "helper": "Izinkan asisten atau atur manual.",
     "keyLoaded": "Kunci dimuat",
-    "checkChat": "Buka percakapan di chatgpt.com."
+    "checkChat": "Buka percakapan di chatgpt.com.",
+    "resume": "Hubungkan kembali saat mulai",
+    "keepGlb": "Ingat izin GLB gratis di peramban ini",
+    "diagnostics": "Diagnostik",
+    "retrying": "Menunggu server"
   },
   "tr": {
     "language": "Dil",
@@ -837,7 +893,11 @@ const languages = {
     "disconnected": "Bağlı değil",
     "helper": "Yardımcıya izin verin veya elle kurun.",
     "keyLoaded": "Anahtar yüklendi",
-    "checkChat": "chatgpt.com üzerinde mevcut bir sohbeti açın."
+    "checkChat": "chatgpt.com üzerinde mevcut bir sohbeti açın.",
+    "resume": "Başlangıçta yeniden bağlan",
+    "keepGlb": "Bu tarayıcı için ücretsiz GLB iznini hatırla",
+    "diagnostics": "Tanılama",
+    "retrying": "Sunucu bekleniyor"
   }
 };
 const languageNames={

@@ -45,7 +45,7 @@ function getKey(setup) {
   return key;
 }
 
-function bridge(key, port, onPrompt, onListening) {
+function bridge(key, port, onPrompt, onListening, shared) {
   const host = "127.0.0.1";
   if (!Number.isInteger(port) || port < 1024 || port > 65535)
     throw Error("Invalid port");
@@ -56,7 +56,11 @@ function bridge(key, port, onPrompt, onListening) {
     maxPayload: 12 * 1024 * 1024,
     verifyClient: ({ origin, req }) =>
       req.headers.host === host + ":" + port &&
-      /^moz-extension:\/\/[a-f0-9-]+$/i.test(origin),
+      ((shared && !origin && req.headers["x-gecko-model"] === "1") || /^moz-extension:\/\/[a-f0-9-]+$/i.test(origin)),
+  });
+  if (shared) wss.on("error", error => {
+    if (error.code !== "EADDRINUSE") throw error;
+    shared.busy();
   });
   if (onListening) wss.once("listening", onListening);
   wss.on("listening", () =>
@@ -79,8 +83,12 @@ function bridge(key, port, onPrompt, onListening) {
       finish("Request cancelled or timed out");
     }
   }
-  wss.on("connection", (socket) => {
+  wss.on("connection", (socket, req) => {
     socket.on("error", () => socket.terminate());
+    if (shared && !req.headers.origin && req.headers["x-gecko-model"] === "1") {
+      if (wss.clients.size > 8) return socket.close(1008, "Busy");
+      return require("./model-relay").serve(socket,key,shared.validate,call,cancel);
+    }
     if (peer || wss.clients.size > 8) return socket.close(1008, "Busy");
     const challenge = randomBytes(32).toString("hex");
     const timer = setTimeout(() => socket.terminate(), 5000);

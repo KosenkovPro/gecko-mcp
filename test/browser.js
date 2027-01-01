@@ -7,6 +7,8 @@ const withClient = require("./client");
 const fs = require("node:fs");
 const path = require("node:path");
 
+const profile = /librewolf/i.test(process.env.BROWSER_BIN || "") ? "LibreWolf" : "Firefox";
+process.env.GECKO_MCP_PROFILE = profile;
 withClient(async ({ key, port, call }) => {
   const positions = Buffer.from(
     new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]).buffer,
@@ -289,7 +291,15 @@ withClient(async ({ key, port, call }) => {
       assert.equal(saved.state, "complete");
       assert.equal(saved.bytes, glb.length);
       assert.deepEqual(fs.readFileSync(path.join(downloads, saved.filename)), glb);
-      const duplicate = await run("download_model", request);
+      const exec = require("node:util").promisify(require("node:child_process").execFile);
+      const client = path.resolve(__dirname, "../download-model.js");
+      const {stdout} = await exec(process.execPath,[client,profile,request.url+"?source=test","--wait"],{
+        env:{...process.env,GECKO_MCP_PORT:String(port),GECKO_MCP_KEY:key},windowsHide:true,timeout:30000
+      });
+      const duplicate = JSON.parse(stdout);
+      assert.equal(duplicate.state,"complete");
+      assert.deepEqual(fs.readFileSync(path.join(downloads,duplicate.filename)),glb);
+      console.log("ok separate MCP client saved verified GLB",profile);
       assert.notEqual(duplicate.filename, saved.filename);
       const broken = await call("download_model", {url: request.url.replace(/a{32}$/, "b".repeat(32))});
       assert(broken.isError);

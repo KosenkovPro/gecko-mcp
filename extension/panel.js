@@ -4,11 +4,50 @@ let socket,
   paired = false,
   pending;
 const channel = browser.runtime.connect({name:"gecko-panel"});
+let confirmAttachment;
+const confirmed=new Promise(resolve=>{confirmAttachment=resolve;});
 const attached = new Promise(resolve=>window.addEventListener("DOMContentLoaded",resolve,{once:true})).then(()=>browser.windows.getCurrent()).then(win=>{
   if(win.incognito)throw Error("Private window");
   channel.postMessage({type:"attach",windowId:win.id});
+  return confirmed;
 });
+let lastState;
+async function diagnostics(){
+  const state=lastState;
+  if(!state)return;
+  const lines=["Gecko MCP · "+browser.runtime.getManifest().version];
+  const check=ok=>ok?"✓":"–";
+  const granted=await browser.permissions.contains({permissions:["nativeMessaging"]});
+  let helper=false;
+  if(granted)try{
+    helper=!!(await browser.runtime.sendNativeMessage("pro.kosenkov.gecko_mcp",{operation:"language"}))?.language;
+  }catch{}
+  lines.push(check(helper)+" Native Messaging");
+  const ports=await Promise.all([8977,8978].map(async port=>{
+    const own=state.paired && state.port===port;
+    const available=!own && !state.elsewhere && await availableBridge(port);
+    return profileName(port)+" · "+port+" · "+(own?tr("connected"):available?tr("connect"):tr("disconnected"));
+  }));
+  if(lastState!==state)return;
+  lines.push(...ports,check(state.savedPort)+" "+tr("resume"),check(state.autoModels)+" Sketchfab · GLB",
+    check(state.rememberGlb)+" "+tr("keepGlb"));
+  if(state.retryCount && !state.paired)lines.push(tr("retrying"));
+  lines.push(localStatus(state.status));
+  ui("health").textContent=lines.join("\n");
+}
+ui("diagnostics").ontoggle=()=>{if(ui("diagnostics").open)diagnostics();};
+ui("probe").onclick=diagnostics;
+document.addEventListener("localechange",()=>{if(ui("diagnostics").open)diagnostics();});
+for(const id of ["resume","rememberModels"])
+  ui(id).onchange=()=>channel.postMessage({type:id,enabled:ui(id).checked});
 channel.onMessage.addListener(state=>{
+  confirmAttachment();
+  lastState=state;
+  ui("resumeRow").hidden=state.elsewhere || !(state.savedPort || (state.paired && state.native));
+  ui("resume").checked=!!state.savedPort;
+  ui("rememberRow").hidden=!(state.paired && state.native && state.savedPort===state.port);
+  ui("rememberModels").checked=state.rememberGlb;
+  if(ui("diagnostics").open)diagnostics();
   detectLocale(state.systemLanguage);
   ui("connectionBox").classList.toggle("online",!!state.paired);
   ui("connectedHint").hidden=!state.paired;
@@ -23,6 +62,7 @@ channel.onMessage.addListener(state=>{
   }
   if(!state.active){
     if(socket) disconnect(state.status);
+    if(state.retryCount && !state.elsewhere)statusText("Retrying");
     if(!paired && !chatSession && state.elsewhere){
       ui("connect").hidden=true;
       statusText(state.status);

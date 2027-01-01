@@ -50,6 +50,8 @@ function build(target) {
   for (const file of [
     "server.js",
     "bridge.js",
+    "model-relay.js",
+    "download-model.js",
     "gecko-mcp-native.js",
     "native-windows.js",
     "extension/tools.js",

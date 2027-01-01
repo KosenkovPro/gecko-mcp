@@ -10,7 +10,7 @@ for(const [code,name] of Object.entries(languageNames))picker.add(new Option(nam
 function localStatus(value){
   const [head,arg]=value.split(" · ");
   if(head==="Connected")return tr("connected")+" · "+profileName(arg)+" · "+arg;
-  const key={Checking:"checking",Disconnected:"disconnected","Connected in another window":"elsewhere","Open an existing conversation on chatgpt.com first.":"checkChat",Ready:"ready",Offline:"offline",
+  const key={Retrying:"retrying",Checking:"checking",Disconnected:"disconnected","Connected in another window":"elsewhere","Open an existing conversation on chatgpt.com first.":"checkChat",Ready:"ready",Offline:"offline",
     "Connecting…":"connecting",Review:"wait",Running:"running",Completed:"done",
     "Denied by user":"blocked","Manual":"manual","Linked to this conversation":"connected",
     "Draft inserted. Check it in ChatGPT and press Send.":"draft",

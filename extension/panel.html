@@ -20,6 +20,7 @@
       </form>
       <button id="stop" data-t="stop" hidden></button>
     </div>
+    <label id="resumeRow" hidden><input type="checkbox" id="resume" autocomplete="off" /> <span data-t="resume"></span></label>
     <section id="review" hidden>
       <h2 data-t="review"></h2>
       <strong id="name"></strong>
@@ -41,8 +42,13 @@
       <label><input id="autoModels" type="checkbox" autocomplete="off" />
         <span id="modelLabel">Allow free GLB downloads without asking this session</span>
       </label>
+      <label id="rememberRow" hidden><input type="checkbox" id="rememberModels" autocomplete="off" /> <span data-t="keepGlb"></span></label>
       <small id="modelHint">Sign in on Sketchfab. No extra key. After connecting, close this panel if you like. Press Alt+M for approvals. Up to 100 MiB per file.</small>
     </section>
+    <details id="diagnostics"><summary data-t="diagnostics"></summary>
+      <div id="health" role="status"></div>
+      <button type="button" id="probe" data-t="check"></button>
+    </details>
     <details id="moreDownloads" hidden><summary data-t="downloads"></summary>
     <section id="downloads" hidden>
       <strong id="dlTitle">Downloads · HTTPS</strong>

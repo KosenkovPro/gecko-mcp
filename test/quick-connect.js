@@ -38,6 +38,32 @@ launch(files,async send=>{
     })).result?.value;
     if(status?.startsWith("Connected") && status.includes(wolf?"8977":"8978")){
       console.log(status);
+      const read=async expression=>(await send("script.evaluate",{
+        expression,target:{context:tab.context},awaitPromise:true
+      })).result.value;
+      const wait=async expression=>{
+        for(let i=0;i<60;i++){
+          if(await read(expression))return;
+          await delay(100);
+        }
+        throw Error("Panel condition failed: "+expression);
+      };
+      await read("ui('resume').click()");
+      await wait("!ui('rememberRow').hidden");
+      await read("ui('rememberModels').click();ui('diagnostics').open=true");
+      await wait("ui('health').textContent.includes('✓ Sketchfab') && ui('health').textContent.includes('✓ Native Messaging')");
+      await wait("browser.storage.local.get('resumeMcp').then(x=>x.resumeMcp.models===true)");
+      const port=wolf?8977:8978;
+      if(testBridge){
+        testBridge.close();
+        await wait("!lastState.paired");
+        const {bridge,getKey}=require("../bridge");
+        testBridge=bridge(getKey(false),Number(process.env.TEST_BRIDGE_PORT),()=>{});
+        await wait("lastState.paired && lastState.autoModels && lastState.port==="+port);
+      }
+      await read("ui('stop').click()");
+      await wait("browser.storage.local.get('resumeMcp').then(x=>x.resumeMcp===null && !lastState.paired)");
+      console.log("ok saved options, diagnostics, disconnect and revocation");
       return;
     }
   }
