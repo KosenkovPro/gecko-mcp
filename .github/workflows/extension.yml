@@ -2,6 +2,10 @@ name: Prepare signed extension update
 on:
   workflow_dispatch:
     inputs:
+      manual_only:
+        description: Signed XPI artifact only, no GitHub release or update channel change
+        type: boolean
+        default: false
       recover:
         description: Retrieve the version already signed by Mozilla
         type: boolean
@@ -34,6 +38,7 @@ jobs:
           CONFIGURED: ${{ secrets.AMO_JWT_ISSUER != '' && secrets.AMO_JWT_SECRET != '' }}
         run: test "$CONFIGURED" = true || { echo '::error::Configure AMO_JWT_ISSUER and AMO_JWT_SECRET first'; exit 1; }
       - name: Locate or create a release draft
+        if: ${{ !inputs.manual_only }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -63,7 +68,16 @@ jobs:
           npx --offline web-ext@10.10.0 sign --channel unlisted --source-dir extension --artifacts-dir dist/signed --approval-timeout 1200000
       - name: Generate the pinned update manifest
         run: node scripts/updates.js dist/signed/*.xpi
+      - name: Save standalone signed installer
+        if: inputs.manual_only
+        uses: actions/upload-artifact@v4
+        with:
+          name: gecko-mcp-${{ env.TAG }}-manual
+          path: dist/${{ env.TAG }}/gecko-mcp.xpi
+          if-no-files-found: error
+          retention-days: 7
       - name: Attach both assets to the draft
+        if: ${{ !inputs.manual_only }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

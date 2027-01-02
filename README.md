@@ -114,3 +114,15 @@ Update server.js, bridge.js and model-relay.js together. Once the updated owner 
 The local server registers the helper for your account on startup at ports 8977 and 8978. Use a permanent folder. Restart the server after moving it. Set GECKO_MCP_NATIVE=0 to skip registration. Start the local MCP client, then choose Firefox (8978) or LibreWolf (8977) in Alt+M and approve Native Messaging on first use. Manual pairing remains available.
 
 Direct downloads require review by default. From a review, grant the exact HTTPS origin access for this connection or save it locally. The Downloads section also offers all sites for this connection and a reset button. Automatic downloads accept only PNG, JPEG, WebP and GLB without cookies or redirects. Other files use manual approval and Save As. Sketchfab has a separate session option.
+
+## Collection in 0.4.0
+
+Update the port owner, relay clients and signed extension together. Check get_status and get_capabilities before using the [collection API with JSON examples](COLLECTION.ru.md). The local build is an unsigned development package. In Alt+M, review the exact HTTPS action and choose once, tab, site for this session, or remembered site with native pairing. Revoke rules in Page access. All MCP clients on the same connection share these grants.
+
+Use load_all with a visible button selector, exact expectedLabel and itemSelector. Poll get_job_status and page through get_job_result. Stop for verification. Keep the original list open and use tabs_create with sourceTabId and background enabled for visible same-origin details. Exports are relative to the browser download folder. For the Firefox order-register workflow see [collection instructions](COLLECTION.ru.md).
+
+## Local extension development
+
+Run `npm run dev:update -- Firefox --prepare` and load `dist/dev-Firefox/manifest.json` as a temporary add-on via about:debugging. Enable native startup reconnect in the sidebar. After edits run `npm test` and `npm run dev:update -- Firefox`. Check the loaded and prepared IDs with `npm run dev:update -- Firefox --status`. Replace Firefox with LibreWolf for the other profile. Only unpacked DEV builds observe the local marker. Save in-memory work before reloading. Reinstall after restarting the browser or changing the manifest. See SECURITY.md.
+
+For manual installation, run Prepare signed extension update with manual_only enabled on main for a new version. Extract the signed XPI from the Actions artifact and install from file in about:addons. No release or feed is created. Artifacts on public repos are not private.

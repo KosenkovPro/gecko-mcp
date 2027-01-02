@@ -90,7 +90,7 @@ async function pageAction(name, args, expectedUrl, upload) {
         };
       }
       case "snapshot": {
-        const nodes = [];
+        const nodes = []; let skip=args.offset||0;
         const query =
           "a[href],button,input,textarea,select,summary,[role],[tabindex],[contenteditable],h1,h2,h3,h4,h5,h6,nav,main,img[alt],dialog";
         for (const node of [el, ...el.querySelectorAll(query)]) {
@@ -99,8 +99,8 @@ async function pageAction(name, args, expectedUrl, upload) {
             node.checkVisibility({ visibilityProperty: true }) &&
             !node.closest('[aria-hidden="true"],[inert]')
           )
-            nodes.push(describe(node));
-          if (nodes.length >= 300) break;
+            {if(skip)skip--;else nodes.push(describe(node));}
+          if (nodes.length >= (args.limit||300)) break;
         }
         return nodes;
       }

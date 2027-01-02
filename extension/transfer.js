@@ -95,11 +95,18 @@ async function receiveFile(response,t,format,filename,verifyPermission){
       if(filename.startsWith("gecko-") && String.fromCharCode(...head.slice(0,4))!=="glTF")throw Error("File signature mismatch");
       await checkGLB(file);
     }
+    else if(format==="pdf"){
+      if(String.fromCharCode(...head.slice(0,5))!=="%PDF-"||!(await file.slice(-1024).text()).includes("%%EOF"))throw Error("Invalid PDF");
+    }
     else {
       const signature=formats.get(format)[1];
       if(!signature.every((b,i)=>head[i]===b) ||
         (format==="webp" && String.fromCharCode(...head.slice(8,12))!=="WEBP"))
         throw Error("File signature mismatch");
+    }
+    if(filename.startsWith("Gecko-MCP/")&&format!=="pdf"){
+      const bitmap=await createImageBitmap(file);
+      bitmap.close();
     }
     if(verifyPermission)await verifyPermission();
     publishTransfer(t,"saving");

@@ -72,6 +72,7 @@ function render(panel) {
     transfer: own ? activeTransfer?.view : null,
     active: own, elsewhere: !!socket && !own,
     paired: own && paired, autoModels: own && autoModels,
+    rules:own&&paired?rules:[],rule:own&&waiting&&pending?ruleFor(pending):null,
     grants:own && paired ? [...grants].map(([scope,groups])=>[scope,[...groups]]) : null,
     downloads: own && paired ? {allSites,session:[...sessionSites],trusted:[...trustedSites]} : null,
     rememberAccess:own && paired && savedAccess.length>0,
@@ -104,6 +105,7 @@ function disconnect(reason,reconnect=false){
   socket?.close();
   socket = null;
   grants.clear();
+  resetBulk();agentTabs.clear();
   resetSessionSites();
   paired = autoModels = false;
   clearReview();
@@ -221,9 +223,10 @@ function connect(port,secret,id,allowModels,restoring=false) {
 
 function reply(msg,result,error){
   if(!socket || !msg || pending!==msg)return;
+  if(error)lastFailure=String(error).slice(0,200);
   const data = JSON.stringify({ id: msg.id, result, error });
   socket.send(
-    data.length > 10000000
+    new TextEncoder().encode(data).length > 10000000
       ? JSON.stringify({ id: msg.id, error: "Result too large" })
       : data,
   );
@@ -232,10 +235,24 @@ function reply(msg,result,error){
 }
 
 async function executeCommand(msg,upload,file) {
+  if(waiting)socket.send(JSON.stringify({running:msg.id}));
   waiting=false;
   if(!file && msg.tool==="download"){
     file=candidate(msg);
     msg.once=true;
+  }
+  if(["export_page","download_images","download_documents"].includes(msg.tool)){
+    if(activeTransfer)return reply(msg,null,"TRANSFER_BUSY");
+    const ws=socket;
+    pending=null;
+    ws.send(JSON.stringify({transferring:msg.id}));
+    let result,error;
+    try{result=await saveCollection(msg);}catch(e){error=String(e);}
+    if(ws===socket&&ws.readyState===WebSocket.OPEN){
+      ws.send(JSON.stringify({id:msg.id,result,error}));
+      if(!pending)statusText(error||"Completed · "+msg.tool);
+    }
+    return;
   }
   if(file || msg.tool==="download_model"){
     if(activeTransfer)return reply(msg,null,"A download is already running");
@@ -265,7 +282,10 @@ async function reviewCommand(msg) {
   try {
     if (msg.args.url) msg.args.url = safeUrl(msg.args.url).href;
     if (msg.args.tabId) msg.expected = await target(msg.args.tabId);
+    if(msg.tool==="tabs_create"&&msg.args.sourceTabId)msg.expected=await target(msg.args.sourceTabId);
+    await rulesReady;
     if (pending !== msg) return;
+    if(diagnostics.includes(msg.tool)||jobControls.includes(msg.tool))return executeCommand(msg);
 
     if(msg.tool==="download" && safeUrl(msg.args.url).origin!==safeUrl(msg.expected).origin)
       throw Error("Cross-origin download");
@@ -279,6 +299,7 @@ async function reviewCommand(msg) {
       return executeCommand(msg);
     }
     waiting=true;
+    socket.send(JSON.stringify({reviewing:msg.id,windowId,version:browser.runtime.getManifest().version}));
     statusText("Review · "+msg.tool+" · Alt+M");
   } catch(e){reply(msg,null,String(e));}
 }
@@ -312,8 +333,13 @@ browser.runtime.onConnect.addListener(panel=>{
     if(data.type==="rememberAccess" && nativeSession && savedPort===portNumber){
       return saveOptions(savedPort,rememberGlb,data.enabled===true ? [...(grants.get("*")||[])] : []);
     }
+    if(data.type==="removeRule"){
+      rules=rules.filter(r=>r.id!==data.id);
+      resetBulkJobs();
+      return persistRules();
+    }
     if(data.type==="revokeAccess"){
-      grants.clear();
+      grants.clear();resetBulk(true);await persistRules();
       if(savedAccess.length)return saveOptions(savedPort,rememberGlb,[]);
       return statusText(status);
     }
@@ -370,6 +396,17 @@ browser.runtime.onConnect.addListener(panel=>{
           });
         }
         return executeCommand(pending,null,file);
+      }
+      if(data.type==="saveRule"){
+        const msg=pending,spec=ruleFor(msg);
+        if(!spec||data.scope==="remember"&&!nativeSession||!["tab","session","remember"].includes(data.scope)||rules.length>=200)return;
+        if(data.scope==="tab"&&!msg.args.tabId&&!msg.args.sourceTabId)return;
+        if(["navigate","tabs_create"].includes(msg.tool)&&!await linkAllowed(msg))return;
+        if(!paired||pending!==msg||!waiting)return;
+        rules.push({id:crypto.randomUUID(),spec,scope:data.scope,port:portNumber,tab:data.scope==="tab"?(msg.args.tabId||msg.args.sourceTabId):null,created:new Date().toISOString()});
+        await persistRules();
+        if(pending===msg&&ruleMatch(msg)){msg.granted=true;await executeCommand(msg);}
+        return;
       }
       if(data.type==="allow") await executeCommand(pending,data.upload);
       if(data.type==="deny") reply(pending,null,"Denied by user");

@@ -20,6 +20,7 @@ async function target(tabId) {
   }
   if (tab.windowId !== windowId || tab.incognito)
     throw Error("Tab outside paired window");
+  if(tab.discarded)throw Error("TAB_DISCARDED");
   safeUrl(tab.url);
   return tab.url;
 }
@@ -50,6 +51,8 @@ async function runTool(message, upload) {
     throw Error("Tab changed during review");
   if (pending !== message || !paired) throw Error("Action expired");
   if(message.granted && !hasGrant(message))throw Error("Permission revoked");
+  if(message.granted&&["navigate","tabs_create"].includes(tool)&&!await permitted(message))throw Error("PERMISSION_DENIED");
+  if(typeof bulkRun==="function" && bulkNames.has(tool))return bulkRun(message);
   switch (tool) {
     case "tabs_list": {
       const tabs = await browser.tabs.query({ windowId });
@@ -65,7 +68,8 @@ async function runTool(message, upload) {
         .map(({ id, title, url, active }) => ({ id, title, url, active }));
     }
     case "tabs_create": {
-      const tab = await browser.tabs.create({ windowId, url });
+      const tab = await browser.tabs.create({ windowId, url, active:!args.background });
+      if(typeof agentTabs!=="undefined")agentTabs.add(tab.id);
       return { id: tab.id, url };
     }
     case "tabs_activate":

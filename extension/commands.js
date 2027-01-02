@@ -1,4 +1,4 @@
-// The same flat argument schemas drive MCP, manual review and the user prompt.
+// The same bounded argument schemas drive MCP, manual review and the user prompt.
 function validateCommand(message) {
   const schema = geckoTools.find((t) => t.name === message?.tool)?.inputSchema;
   const args = message?.args;
@@ -10,6 +10,17 @@ function validateCommand(message) {
     if (!Object.hasOwn(schema.properties, name))
       throw Error("Unexpected field " + name);
     const p = schema.properties[name];
+    if(p.type==="boolean" && typeof value==="boolean")continue;
+    if(name==="fields"&&p.type==="object"){
+      if(!value||typeof value!=="object"||Array.isArray(value)||!Object.keys(value).length||Object.keys(value).length>30)throw Error("Invalid fields");
+      for(const [k,v] of Object.entries(value)){
+        if(!/^[a-zA-Z][a-zA-Z0-9_]{0,47}$/.test(k)||!v||!["text","attribute"].includes(v.type)||
+          Object.keys(v).some(a=>!["type","selector","attribute"].includes(a))||
+          (v.selector!==undefined && (typeof v.selector!=="string"||v.selector.length>1024))||
+          (v.type==="attribute" && (typeof v.attribute!=="string"||v.attribute.length>64)))throw Error("Invalid field");
+      }
+      continue;
+    }
     const valid =
       p.type === "integer"
         ? Number.isSafeInteger(value) &&

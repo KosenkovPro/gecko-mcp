@@ -154,6 +154,8 @@ test("every registered tool round-trips through the relay to a simulated browser
           const schema=inputSchema.properties[field];
           args[field]=schema.enum?.[0] ?? (schema.type==="integer" ? 1 : "example");
         }
+        if("fields" in args)args.fields={label:{type:"text"}};
+        if("source" in args)args.source="https://example.org";
         if("url" in args) args.url=name==="download_model"
           ? "https://sketchfab.com/3d-models/"+"b".repeat(32) : "https://example.org/";
         if(name==="fill") args.value="Я".repeat(16000);

@@ -31,6 +31,7 @@
       <label id="tabsRow"><input id="tabsAccess" type="checkbox"><span data-t="tabsAccess"></span></label>
       <label id="rememberAccessRow" hidden><input type="checkbox" id="rememberAccess" autocomplete="off"><span data-t="rememberAccess"></span></label>
       <small id="accessList"></small>
+      <div id="siteRules"></div>
       <button id="revokeAccess" data-t="revoke"></button>
     </details>
     <section id="review" hidden>
@@ -45,6 +46,13 @@
         <p id="dlScope">Allow these formats from this site</p>
         <button id="sessionSite">This session</button>
         <button id="trustSite">Remember site</button>
+      </div>
+      <div id="ruleChoice" hidden>
+        <strong id="ruleTitle"></strong>
+        <pre id="ruleSpec" dir="ltr"></pre>
+        <button id="ruleTab"></button>
+        <button id="ruleSession"></button>
+        <button id="ruleRemember"></button>
       </div>
       <button id="reject">Deny</button>
       <button id="allow">Allow once</button>
@@ -128,6 +136,13 @@
           <img id="image" alt="Screenshot" hidden width="100%" />
         </div>
       </div>
+    </details>
+    <details>
+      <summary id="manualTitle">Manual update</summary>
+      <p id="manualHint"></p>
+      <code>about:addons</code>
+      <p id="devHint"></p>
+      <code>about:debugging#/runtime/this-firefox</code>
     </details>
     <div id="extensionUpdates">
       <small id="updateMessage" role="status"></small>

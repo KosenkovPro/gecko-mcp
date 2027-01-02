@@ -45,6 +45,7 @@ channel.onMessage.addListener(state=>{
   if(!activeTransfer)renderTransfer(state.transfer);
   if(state.transferOnly)return;
   lastState=state;
+  showSiteRules(state);
   ui("access").hidden=!state.grants;
   if(state.grants)refreshAccess(state);
   ui("resumeRow").hidden=state.elsewhere || !(state.savedPort || (state.paired && state.native));
@@ -417,7 +418,7 @@ function renderAccess(){
   }
   ui("accessList").textContent=[...rules].map(([key,list])=>
     (key==="*"?tr("everySite"):key)+" · "+list.map(g=>tr(g+"Access")).join(", ")).join("\n");
-  ui("revokeAccess").disabled=!rules.size;
+  ui("revokeAccess").disabled=!rules.size&&!lastState?.rules?.length;
 }
 async function refreshAccess(state,reset=false){
   const old=ui("scope").value;
@@ -445,3 +446,38 @@ for(const group of groups)ui(group+"Access").onchange=e=>{
 ui("rememberAccess").onchange=e=>channel.postMessage({type:"rememberAccess",enabled:e.target.checked});
 ui("revokeAccess").onclick=()=>channel.postMessage({type:"revokeAccess"});
 document.addEventListener("localechange",()=>{if(lastState?.grants)refreshAccess(lastState);});
+
+function showSiteRules(state){
+ const ru=language()==="ru";
+ const names=ru?["В этой вкладке","Для сайта до отключения","Запомнить для сайта"]:["This tab","Site until disconnect","Remember for site"];
+ ui("ruleChoice").hidden=!state.rule;
+ ui("ruleTitle").textContent=ru?"Разрешить это действие всем клиентам MCP":"Allow this operation for all MCP clients";
+ ui("ruleSpec").textContent=state.rule?JSON.stringify(state.rule,null,2).replace(/[\u202a-\u202e\u2066-\u2069]/g,"�"):"";
+ for(const [i,scope] of ["tab","session","remember"].entries()){
+   const button=ui(["ruleTab","ruleSession","ruleRemember"][i]);
+   button.textContent=names[i];button.disabled=(!state.review?.args?.tabId&&!state.review?.args?.sourceTabId&&i===0)||(i===2&&!state.native);
+   button.onclick=()=>channel.postMessage({type:"saveRule",id:state.review?.id,scope});
+ }
+ ui("siteRules").replaceChildren();
+ for(const r of state.rules||[]){
+   const item=document.createElement("details"),summary=document.createElement("summary"),remove=document.createElement("button"),spec=document.createElement("pre");
+   summary.textContent=r.spec.origin+" · "+r.spec.group;
+   spec.textContent=[names[["tab","session","remember"].indexOf(r.scope)],r.tab||"",new Date(r.created).toLocaleString(),JSON.stringify(r.spec,null,2)].join("\n");
+   remove.textContent=ru?"Отозвать":"Revoke";
+   remove.onclick=()=>channel.postMessage({type:"removeRule",id:r.id});
+   item.append(summary,spec,remove);ui("siteRules").append(item);
+ }
+}
+
+function manualUpdateHelp(){
+  const ru=language()==="ru";
+  ui("manualTitle").textContent=ru?"Обновление вручную":"Manual update";
+  ui("manualHint").textContent=ru?
+    "Установите подписанный XPI с более новой версией через меню шестерёнки → Установить дополнение из файла. Откройте в адресной строке:":
+    "Use the gear menu → Install Add-on From File to install a newer signed XPI. Open in the address bar:";
+  ui("devHint").textContent=ru?
+    "Для локальной разработки загрузите временный DEV-манифест. После перезапуска Firefox его нужно загрузить снова:":
+    "For local development, load the temporary DEV manifest again after each Firefox restart:";
+}
+document.addEventListener("localechange",manualUpdateHelp);
+manualUpdateHelp();

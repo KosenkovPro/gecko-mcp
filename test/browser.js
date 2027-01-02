@@ -93,6 +93,7 @@ withClient(async ({ key, port, call }) => {
         res.writeHead(200,{"Content-Type":"model/gltf-binary","Content-Disposition":"attachment; filename=bad.exe"});
         return res.end(req.url==="/fake.glb"?"MZ":glb);
       }
+      if(require("./collection-fixture").fixture(req,res))return;
       if (req.url.startsWith("/3d-models/")) {
         const uid = req.url.slice(-32);
         res.setHeader("Content-Type","text/html");
@@ -148,6 +149,7 @@ withClient(async ({ key, port, call }) => {
     : require("../build")();
   // Only in this disposable test package, route the model page to the fixture.
   const origin = new URL(url).origin;
+  files["bulk.js"]=Buffer.from(Buffer.from(files["bulk.js"]).toString().replace(/src\.protocol\s*!==\s*"https:"\s*\|\|\s*page\.protocol\s*!==\s*"https:"/,'src.origin!=='+JSON.stringify(origin)+'||page.origin!=='+JSON.stringify(origin)));
   files["downloads.js"]=Buffer.from(Buffer.from(files["downloads.js"]).toString().replace('u.protocol!=="https:"','u.origin!=='+JSON.stringify(origin)));
   files["models.js"] = Buffer.from(Buffer.from(files["models.js"]).toString("utf8")
     .replace('"https://sketchfab.com"', JSON.stringify(origin))
@@ -162,6 +164,7 @@ withClient(async ({ key, port, call }) => {
     const renderStatus = statusText;
     statusText = text => {
       renderStatus(text);
+      if (text === "Completed · tabs_close" && !window.childClosed){window.childClosed=true;return;}
       if (text === "Completed · tabs_close") {
         const owner = windowId;
         browser.windows.create({url:"about:blank"}).then(()=>browser.windows.remove(owner));
@@ -311,6 +314,7 @@ withClient(async ({ key, port, call }) => {
         await delay(200);
       }
       await run("wait_for", { tabId, selector: "#q" });
+      await require("./collection-fixture").testCollection(run,url,tabId);
       const download = file=>call("download",{tabId,url:url+file});
       for(const file of ["ok.glb","deny.exe","again.exe"]){
         assert.match((await download(file)).content[0].text,/Denied/);

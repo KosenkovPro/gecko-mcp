@@ -80,7 +80,7 @@ function client(key,port,full=false){
         }
         if(!validNonce(challenge))return socket.terminate();
         clearTimeout(timer);
-        timer=setTimeout(()=>socket.terminate(),["download_model","download"].includes(tool) ? 86600000 : 155000);
+        timer=setTimeout(()=>socket.terminate(),["download_model","download","download_images","download_documents","export_page"].includes(tool) ? 86600000 : 155000);
         const text=JSON.stringify({token,args,tool:full ? tool : undefined});
         socket.send(JSON.stringify({text,proof:tag(key,full ? "request-v2" : "request",challenge,text).toString("hex")}));
         socket.once("message",data=>{

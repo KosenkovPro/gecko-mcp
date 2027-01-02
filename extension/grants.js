@@ -21,6 +21,7 @@ function grantScope(msg){
   return origin;
 }
 function hasGrant(msg){
+  if(typeof ruleMatch==="function"&&ruleMatch(msg))return true;
   const group=groupFor(msg);
   if(!group)return false;
   const scope=grantScope(msg);
@@ -49,11 +50,16 @@ function visibleLink(expected,url){
 }
 async function permitted(msg){
   if(!hasGrant(msg))return false;
-  if(msg.tool!=="navigate")return true;
+  if(!["navigate","tabs_create"].includes(msg.tool))return true;
+  return await linkAllowed(msg)&&hasGrant(msg);
+}
+async function linkAllowed(msg){
+  if(!msg.expected||safeUrl(msg.expected).origin!==safeUrl(msg.args.url).origin)return false;
   try{
+    if(await target(msg.args.tabId||msg.args.sourceTabId)!==msg.expected)return false;
     const [entry]=await browser.scripting.executeScript({
-      target:{tabId:msg.args.tabId},func:visibleLink,args:[msg.expected,msg.args.url]
+      target:{tabId:msg.args.tabId||msg.args.sourceTabId},func:visibleLink,args:[msg.expected,msg.args.url]
     });
-    return entry?.result===true && hasGrant(msg);
+    return entry?.result===true;
   }catch{return false;}
 }

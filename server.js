@@ -136,6 +136,7 @@ async function handleRequest(message) {
         if (!available.some(tool => tool.name === name) || !validate || !validate(args))
           throw Error("Unknown tool or invalid arguments");
         const result = await connection.call(id, name, args);
+        if (name === "get_status"&&result&&typeof result==="object")result.serverVersion=require("./package.json").version;
         if (name === "screenshot") {
           sendResult(id, {
             content: [{ type: "image", mimeType: "image/png", data: result }],
@@ -147,6 +148,13 @@ async function handleRequest(message) {
         });
       } catch (error) {
         let detail = error.message;
+        const code=/Open Gecko|not paired|disconnected/i.test(detail)?"BROWSER_DISCONNECTED":
+          /timed out/i.test(detail)?"APPROVAL_TIMEOUT":/Denied|revoked/i.test(detail)?"PERMISSION_DENIED":
+          /Element not found/i.test(detail)?"ELEMENT_NOT_FOUND":/Page changed|Tab changed/i.test(detail)?"PAGE_CHANGED":
+          /too large/i.test(detail)?"RESULT_TRUNCATED":detail.match(/(?:^|: )([A-Z][A-Z_]{3,})$/)?.[1]||"BROWSER_ERROR";
+        if(name==="get_status"&&code==="BROWSER_DISCONNECTED"){
+          sendResult(id,{content:[{type:"text",text:JSON.stringify({connected:false,port,code,serverVersion:require("./package.json").version})}]});return;
+        }
         if (name === "download_model") {
           const profile = process.env.GECKO_MCP_PROFILE || (port === 8977 ? "LibreWolf" : "Gecko");
           if (detail.includes("Open Gecko MCP sidebar and pair"))
@@ -162,7 +170,7 @@ async function handleRequest(message) {
           content: [
             {
               type: "text",
-              text: `The browser could not do it: ${detail}`,
+              text: name==="download_model" ? "The browser could not do it: "+detail : JSON.stringify({code,detail}),
             },
           ],
           isError: true,

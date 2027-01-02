@@ -158,7 +158,9 @@ function bridge(key, port, onPrompt, onListening, shared) {
           return;
         }
         if (typeof msg.prompt === "string") onPrompt(msg.prompt.slice(0, 8000));
-        else if(job && !transfer && msg.transferring===job.token && ["download","download_model"].includes(job.tool)){
+        else if(job&&msg.reviewing===job.token)job.review={windowId:msg.windowId,version:msg.version};
+        else if(job&&msg.running===job.token)job.review=null;
+        else if(job && !transfer && msg.transferring===job.token && ["download","download_model","download_images","download_documents","export_page"].includes(job.tool)){
           transfer=job;
           job=null;
           clearTimeout(transfer.timer);
@@ -178,6 +180,7 @@ function bridge(key, port, onPrompt, onListening, shared) {
       throw Error("Open Gecko MCP sidebar and pair");
     if (transfer?.id === id || job?.id === id || queue.some(entry => entry.id === id))
       throw Error("Duplicate active request ID");
+    if(tool==="get_status"&&job?.review)return Promise.resolve({...job.review,port,connected:true,waiting:true,tool:job.tool});
     if (queue.length >= 16) throw Error("Browser queue full");
     return new Promise((resolve, reject) => {
       queue.push({
