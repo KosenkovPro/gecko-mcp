@@ -1,12 +1,13 @@
 {
   "name": "gecko-mcp",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "private": true,
   "license": "MPL-2.0",
   "engines": {
     "node": ">=22.15"
   },
   "scripts": {
+    "dev:local": "node scripts/local.js",
     "dev:update": "node scripts/dev-update.js",
     "start": "node server.js",
     "test": "node --test test/*.test.js",

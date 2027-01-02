@@ -333,6 +333,32 @@ browser.runtime.onConnect.addListener(panel=>{
     if(data.type==="rememberAccess" && nativeSession && savedPort===portNumber){
       return saveOptions(savedPort,rememberGlb,data.enabled===true ? [...(grants.get("*")||[])] : []);
     }
+    if(data.type==="collectionSites"){
+      await rulesReady;
+      const scope=data.remember===true?"remember":"session";
+      const origins=data.origins;
+      if(!Array.isArray(origins)||!origins.length||origins.length>50)return;
+      const open=new Set();
+      for(const tab of await browser.tabs.query({windowId:id})){
+        try{const u=safeUrl(tab.url);if(u.protocol==="https:"&&!tab.incognito)open.add(u.origin);}catch{}
+      }
+      if(!paired||id!==windowId||!panels.has(panel)||!origins.every(o=>open.has(o))||
+          (scope==="remember"&&!nativeSession))return;
+      const next=rules.filter(r=>r.spec.group!=="collection"||!origins.includes(r.spec.origin)||
+        (r.scope==="remember"&&r.port!==portNumber));
+      for(const origin of new Set(origins))next.push({id:crypto.randomUUID(),spec:{origin,group:"collection"},
+        scope,port:portNumber,tab:null,created:Date.now()});
+      if(next.length>200)return statusText("RULE_LIMIT");
+      rules=next;
+      await persistRules();
+      const msg=pending;
+      if(msg&&waiting&&msg.id===data.id&&collectionMatch(msg,ruleFor(msg))&&await permitted(msg)
+          &&pending===msg&&waiting&&hasGrant(msg)){
+        msg.granted=true;
+        return executeCommand(msg);
+      }
+      return;
+    }
     if(data.type==="removeRule"){
       rules=rules.filter(r=>r.id!==data.id);
       resetBulkJobs();

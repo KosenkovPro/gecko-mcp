@@ -47,6 +47,17 @@ function publish(dir, files, id) {
   } finally { fs.closeSync(fd); fs.unlinkSync(lock); }
 }
 
+function findLoaded(dir,profile,id){
+  if(!/^[a-f0-9]{32}$/.test(id)||!["Firefox","LibreWolf"].includes(profile)||!fs.existsSync(dir))return;
+  const names=fs.readdirSync(dir,{withFileTypes:true}).filter(entry=>{
+    if(!entry.isDirectory()||!new RegExp("^dev-"+profile+"(?:-[a-z0-9]+)*$").test(entry.name))return false;
+    const file=path.join(dir,entry.name,"dev-build.json");
+    return fs.existsSync(file)&&fs.lstatSync(file).isFile()&&JSON.parse(fs.readFileSync(file)).id===id;
+  });
+  if(names.length>1)throw Error("Ambiguous DEV folder");
+  if(names.length)return path.join(dir,names[0].name);
+}
+
 async function main() {
   const [profile="Firefox",mode="--update",extra]=process.argv.slice(2);
   if(extra || !["Firefox","LibreWolf"].includes(profile) ||
@@ -70,10 +81,10 @@ async function main() {
     if(!preparing){
       client=require("../model-relay").client(require("../bridge").getKey(false),port,true);
       const s=await status();
-      const other=path.join(base+"-next","dev-build.json");
-      if(s.devBuild && fs.existsSync(other) && JSON.parse(fs.readFileSync(other)).id===s.devBuild){
-        dir=base+"-next";
-        marker=other;
+      const loaded=findLoaded(path.dirname(base),profile,s.devBuild);
+      if(loaded && (!suffix || loaded===base || loaded===base+"-next")){
+        dir=loaded;
+        marker=path.join(dir,"dev-build.json");
       }
       if(mode==="--status") {
         console.log({profile,dir,version:s.version,autoReload:s.devAutoReload,loaded:s.devBuild||null,
@@ -104,5 +115,5 @@ async function main() {
     throw Error("New build not confirmed. Check Alt+M and about:debugging, then run --status.");
   } finally {client?.close();}
 }
-module.exports={prepare,publish};
+module.exports={prepare,publish,findLoaded};
 if(require.main===module)main().catch(e=>{console.error(e.message);process.exitCode=1;});

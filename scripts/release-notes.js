@@ -25,9 +25,9 @@ ${rows.map(([os,cpu,target,start])=>"| "+os+" | "+cpu+" | [⬇ ZIP · "+target+"
 
 [Signed Firefox / LibreWolf extension · Подписанное расширение](${base}gecko-mcp.xpi)
 
-**New in v0.4.0** · Scoped pagination, scrolling, structured extraction, image and PDF downloads. Manual signed installers and local DEV updates are supported.
+**New in v0.4.1** · Select several open HTTPS sites in Alt+M and grant collection once for all connected MCP clients. Optional native port persistence. Fixed signed installer downloads.
 
-**Новое в v0.4.0** · Постраничный сбор, прокрутка, структурированные данные, загрузка фотографий и PDF. В панели есть инструкция по ручной установке подписанного XPI и локальному обновлению DEV.
+**Новое в v0.4.1** · В Alt+M выберите несколько открытых HTTPS-сайтов и разрешите сбор всем подключённым клиентам MCP. Разрешение можно запомнить для порта Native Messaging. Исправлена загрузка подписанного установщика.
 
 Install the signed XPI and update the local server from the ZIP above. In Alt+M choose your browser, enable **Reconnect on startup**, then optionally remember free Sketchfab GLB downloads. **Diagnostics** shows the local connection and permissions. Sign in to Sketchfab separately. Disconnect clears reconnect preferences.
 

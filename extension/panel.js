@@ -447,8 +447,36 @@ ui("rememberAccess").onchange=e=>channel.postMessage({type:"rememberAccess",enab
 ui("revokeAccess").onclick=()=>channel.postMessage({type:"revokeAccess"});
 document.addEventListener("localechange",()=>{if(lastState?.grants)refreshAccess(lastState);});
 
+ui("collectionPanel").ontoggle=async()=>{
+  if(!ui("collectionPanel").open)return;
+  const origins=new Set();
+  for(const tab of await browser.tabs.query({currentWindow:true})){
+    try{const url=safeUrl(tab.url);if(url.protocol==="https:"&&!tab.incognito)origins.add(url.origin);}catch{}
+  }
+  const box=ui("collectionSites");
+  box.replaceChildren();
+  ui("collectionAllow").disabled=true;
+  for(const origin of [...origins].sort()){
+    const item=document.createElement("label"),check=document.createElement("input");
+    check.type="checkbox";check.value=origin;
+    check.onchange=()=>{ui("collectionAllow").disabled=!box.querySelector("input:checked");};
+    item.append(check,document.createTextNode(origin));box.append(item);
+  }
+};
+ui("collectionAllow").onclick=()=>{
+  const origins=[...ui("collectionSites").querySelectorAll("input:checked")].map(x=>x.value);
+  channel.postMessage({type:"collectionSites",origins,remember:!!lastState?.native&&ui("collectionPersist").checked,id:pending?.id});
+  ui("collectionPanel").open=false;
+};
 function showSiteRules(state){
  const ru=language()==="ru";
+ ui("collectionTitle").textContent=ru?"Сбор данных с выбранных сайтов":"Collect from selected sites";
+ ui("collectionHelp").textContent=ru?
+   "Все клиенты MCP смогут читать страницы, прокручивать списки, нажимать «Показать ещё», переходить по ссылкам внутри сайта, открывать и закрывать свои фоновые вкладки, сохранять изображения с внешних источников страницы и PDF с сайта. До отключения, если не запомнить. Открытые сайты в этом окне:":
+   "All MCP clients can read pages, scroll, load more, follow site links, open and close agent tabs, save page images including external sources and same-site PDFs. Until disconnect unless remembered. Open sites in this window:";
+ ui("collectionPersistRow").hidden=!state.native;
+ ui("collectionRemember").textContent=ru?"Запомнить для этого порта":"Remember for this port";
+ ui("collectionAllow").textContent=ru?"Разрешить сбор для выбранных сайтов":"Allow collection on selected sites";
  const names=ru?["В этой вкладке","Для сайта до отключения","Запомнить для сайта"]:["This tab","Site until disconnect","Remember for site"];
  ui("ruleChoice").hidden=!state.rule;
  ui("ruleTitle").textContent=ru?"Разрешить это действие всем клиентам MCP":"Allow this operation for all MCP clients";
@@ -461,7 +489,7 @@ function showSiteRules(state){
  ui("siteRules").replaceChildren();
  for(const r of state.rules||[]){
    const item=document.createElement("details"),summary=document.createElement("summary"),remove=document.createElement("button"),spec=document.createElement("pre");
-   summary.textContent=r.spec.origin+" · "+r.spec.group;
+   summary.textContent=r.spec.origin+" · "+(r.spec.group==="collection"&&ru?"Сбор данных":r.spec.group);
    spec.textContent=[names[["tab","session","remember"].indexOf(r.scope)],r.tab||"",new Date(r.created).toLocaleString(),JSON.stringify(r.spec,null,2)].join("\n");
    remove.textContent=ru?"Отозвать":"Revoke";
    remove.onclick=()=>channel.postMessage({type:"removeRule",id:r.id});

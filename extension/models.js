@@ -121,7 +121,7 @@ async function saveVerified(blob, filename, format, signal,t) {
       signal.throwIfAborted();
       const [item] = await browser.downloads.search({id});
       if (!item || item.state === "interrupted") throw Error("Download interrupted");
-      if(item.bytesReceived>previous){previous=item.bytesReceived;t.touch();}
+      if(item.bytesReceived>previous){previous=item.bytesReceived;t?.touch();}
       if (item.state === "complete") {
         if (!item.exists || item.fileSize !== blob.size) throw Error("Downloaded file missing or size mismatch");
         return { downloadId:id, state:item.state, filename:item.filename.split(/[\\/]/).pop(), bytes:item.fileSize, format };

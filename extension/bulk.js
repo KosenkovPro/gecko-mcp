@@ -86,8 +86,28 @@ function ruleFor(msg) {
     });
   return JSON.parse(JSON.stringify(spec));
 }
+// Collection presets are granted by the paired sidebar, never by an MCP request.
+function collectionMatch(msg,spec) {
+  if(!spec||!rules.some(r=>r.spec.group==="collection"&&r.spec.origin===spec.origin&&
+      r.tab==null&&(r.scope==="session"||(r.scope==="remember"&&nativeSession&&r.port===portNumber))))return false;
+  const a=msg.args;
+  switch(msg.tool){
+    case "read_page":case "snapshot":case "get_page_info":case "get_dom":
+    case "get_links":case "get_documents":case "get_images":case "query_elements":
+    case "extract_data":case "scroll":case "tabs_close":case "navigate":return true;
+    case "tabs_create":return !!a.sourceTabId&&a.background===true;
+    case "download_documents":return a.source===spec.origin;
+    case "download_images":return !!a.source&&/^https:\/\//.test(a.source);
+    case "load_all":case "start_job":
+      return a.mode==="scroll"||((!a.mode||a.mode==="button")&&
+        /^(показать ещ[её]|загрузить ещ[её]|показать больше|load more|show more)$/i.test(a.expectedLabel||"")&&
+        !/checkout|payment|\/cart\b|\/pay\b/i.test(spec.path));
+    default:return false;
+  }
+}
 function ruleMatch(msg) {
   const spec = ruleFor(msg);
+  if(collectionMatch(msg,spec))return true;
   return (
     !!spec &&
     rules.some(

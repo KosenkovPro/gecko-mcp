@@ -60,3 +60,16 @@ test("DEV preference gates checks and cancels pending reloads",async()=>{
   assert(!bundle()["updates.js"].includes("geckoDevAutoReload"));
   assert(prepare(bundle(),id)["updates.js"].includes("geckoDevAutoReload"));
 });
+
+test("locates loaded DEV slot by browser and build without guessing",t=>{
+  const {findLoaded}=require("../scripts/dev-update");
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),"gecko-slot-"));
+  t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));
+  const slot=path.join(dir,"dev-Firefox-orders");
+  publish(slot,prepare(bundle(),id),id);
+  assert.equal(findLoaded(dir,"Firefox",id),slot);
+  assert.equal(findLoaded(dir,"LibreWolf",id),undefined);
+  assert.equal(findLoaded(dir,"Firefox",next),undefined);
+  publish(path.join(dir,"dev-Firefox"),prepare(bundle(),id),id);
+  assert.throws(()=>findLoaded(dir,"Firefox",id),/Ambiguous/);
+});

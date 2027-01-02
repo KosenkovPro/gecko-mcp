@@ -23,6 +23,13 @@
     <label id="resumeRow" hidden><input type="checkbox" id="resume" autocomplete="off" /> <span data-t="resume"></span></label>
     <details id="access" hidden>
       <summary data-t="access"></summary>
+      <details id="collectionPanel">
+        <summary id="collectionTitle"></summary>
+        <small id="collectionHelp"></small>
+        <div id="collectionSites"></div>
+        <label id="collectionPersistRow"><input type="checkbox" id="collectionPersist" autocomplete="off"><span id="collectionRemember"></span></label>
+        <button type="button" id="collectionAllow" disabled></button>
+      </details>
       <small data-t="scopeWarning"></small>
       <select id="scope" dir="ltr" aria-label="Site"></select>
       <label><input id="readAccess" type="checkbox"><span data-t="readAccess"></span></label>

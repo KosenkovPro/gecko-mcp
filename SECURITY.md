@@ -46,3 +46,7 @@ DOM extraction uses an attribute allowlist and omits form inputs, hidden subtree
 ## Local development reload
 
 Only the unpacked dist/dev-Firefox and dist/dev-LibreWolf builds poll a packaged JSON marker. The marker accepts a build identifier only. No remote script, arbitrary path, signing exception or new MCP installation command is involved. Keep both the source tree and development directory writable only by trusted users. Anyone able to change those files can change extension code. Use a separate development profile. Save in-memory results before reloading. Existing native reconnect rules apply, including selection of the first ordinary window. A full browser restart removes the temporary installation.
+
+## Collection preset (0.4.1)
+
+The paired sidebar can grant all connected clients access to selected open HTTPS origins. The preset includes visible DOM extraction, scrolling, a limited set of pagination labels, same-origin visible links, background tabs, agent tab closure, page images including external HTTPS sources, and same-origin PDF downloads. It may expose personal data across paths. Sites control the behavior of links and pagination buttons. Only select trusted origins. No generic click, form, upload or screenshot grant is added. Remembered presets require native messaging on the same port. Revoking a rule cancels collection jobs and bulk transfers.
