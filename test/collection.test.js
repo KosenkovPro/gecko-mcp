@@ -118,8 +118,7 @@ test("local archive includes only generated files and rejects traversal", () => 
   const archive = require("../scripts/archive-export");
   const path = require("node:path"),
     { unzipSync } = require("fflate");
-  fs.mkdirSync("dist", { recursive: true });
-  const dir = fs.mkdtempSync(path.resolve("dist/archive-test-"));
+  const dir = fs.mkdtempSync(path.join(require("node:os").tmpdir(), "archive-test-"));
   try {
     fs.mkdirSync(path.join(dir, "orders"));
     const name = crypto.randomUUID() + ".txt";
